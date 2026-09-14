@@ -67,15 +67,16 @@ final class Open_Graph {
 	 * @return array<string, mixed>
 	 */
 	private function collect(): array {
-		$is_article_context = is_singular() && ! is_front_page();
+		$is_singular        = is_singular();
+		$is_article_context = $is_singular && ! is_front_page();
 		$post               = null;
 
-		if ( $is_article_context ) {
+		if ( $is_singular ) {
 			$queried = get_queried_object();
 			$post    = $queried instanceof \WP_Post ? $queried : null;
 		}
 
-		$is_article = null !== $post && $this->is_article_post_type( $post );
+		$is_article = $is_article_context && null !== $post && $this->is_article_post_type( $post );
 
 		return array(
 			'locale'      => get_locale(),

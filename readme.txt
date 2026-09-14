@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, open graph, breadcrumbs
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 
 == Changelog ==
 
+= 1.2.1 =
+
+* Fix static front pages so their individual social image takes precedence over the global fallback while their Open Graph type remains website.
+
 = 1.2.0 =
 
 * Add an optional LocalBusiness identity with telephone, email, postal address and service area.
@@ -151,6 +155,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 * First complete technical SEO release: metadata, connected schema, core sitemap integration, editor controls, breadcrumbs, Yoast migration, optional IndexNow and German translations.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+
+Static front pages now honor their own social image. After updating, remove any temporary theme workaround and verify the home-page preview.
 
 = 1.2.0 =
 
