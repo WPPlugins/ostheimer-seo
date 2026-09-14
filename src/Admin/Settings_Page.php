@@ -1,0 +1,779 @@
+<?php
+/**
+ * Settings → Ostheimer SEO.
+ *
+ * @package Native_SEO
+ */
+
+namespace Native_SEO\Admin;
+
+use Native_SEO\Options;
+use Native_SEO\Plugin;
+use Native_SEO\Templates\Templates;
+
+/**
+ * The plugin's only admin screen, built on the Settings API.
+ */
+final class Settings_Page {
+
+	/**
+	 * Menu slug and Settings API page.
+	 */
+	public const SLUG = 'native-seo';
+
+	/**
+	 * Hook suffix `add_menu_page()` returns, so assets load only here.
+	 *
+	 * @var string
+	 */
+	private string $hook_suffix = '';
+
+	/**
+	 * Hook into the admin.
+	 */
+	public function register(): void {
+		add_action( 'admin_menu', array( $this, 'add_menu' ) );
+		add_action( 'admin_init', array( $this, 'register_settings' ) );
+		add_action( 'admin_init', array( $this, 'legacy_url' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+	}
+
+	/**
+	 * Add the page under Settings.
+	 */
+	public function add_menu(): void {
+		$this->hook_suffix = (string) add_menu_page(
+			__( 'Ostheimer SEO', 'ostheimer-seo' ),
+			__( 'Ostheimer SEO', 'ostheimer-seo' ),
+			'manage_options',
+			self::SLUG,
+			array( $this, 'render' ),
+			'dashicons-search',
+			80
+		);
+	}
+
+	/** Keep existing bookmarks working after moving to the main menu. */
+	public function legacy_url(): void {
+		global $pagenow;
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation, not a settings change.
+		if ( 'options-general.php' !== $pagenow || ! isset( $_GET['page'] ) || 'native-seo' !== $_GET['page'] ) {
+			return;
+		}
+		$args = array( 'page' => 'native-seo' );
+		foreach ( array( 'settings-updated', 'native_seo_import', '_wpnonce', 'posts', 'values' ) as $key ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preserve only escaped navigation parameters; the destination verifies notices separately.
+			if ( isset( $_GET[ $key ] ) && is_string( $_GET[ $key ] ) ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This does not authorize any action.
+				$args[ $key ] = sanitize_text_field( wp_unslash( $_GET[ $key ] ) );
+			}
+		}
+		wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	/**
+	 * Load the media picker only on this screen (WP-04): the settings page is
+	 * the only admin screen the plugin adds anything to, and this is its only
+	 * script.
+	 *
+	 * @param string $hook_suffix The current admin screen.
+	 */
+	public function enqueue_assets( $hook_suffix ): void {
+		if ( '' === $this->hook_suffix || ! in_array( $hook_suffix, array( $this->hook_suffix, 'admin_page_native-seo', 'settings_page_native-seo' ), true ) ) {
+			return;
+		}
+
+		wp_enqueue_style( 'native-seo-admin', plugins_url( 'assets/css/admin.css', NATIVE_SEO_FILE ), array(), NATIVE_SEO_VERSION );
+		wp_enqueue_script( 'native-seo-settings', plugins_url( 'assets/js/settings.js', NATIVE_SEO_FILE ), array( 'wp-api-fetch' ), NATIVE_SEO_VERSION, true );
+		wp_enqueue_media();
+
+		wp_enqueue_script(
+			'native-seo-settings-media',
+			plugins_url( 'assets/js/settings-media.js', NATIVE_SEO_FILE ),
+			array(),
+			NATIVE_SEO_VERSION,
+			true
+		);
+	}
+
+	/**
+	 * Register the option, its sections and fields.
+	 */
+	public function register_settings(): void {
+		register_setting(
+			Options::GROUP,
+			Options::OPTION_NAME,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( Options::class, 'sanitize' ),
+				'default'           => Options::defaults(),
+				'show_in_rest'      => false,
+			)
+		);
+
+		add_settings_section(
+			'native_seo_site',
+			__( 'Site representation', 'ostheimer-seo' ),
+			array( $this, 'section_site' ),
+			self::SLUG
+		);
+
+		add_settings_field(
+			'entity_type',
+			__( 'This site represents', 'ostheimer-seo' ),
+			array( $this, 'field_entity_type' ),
+			self::SLUG,
+			'native_seo_site'
+		);
+
+		add_settings_field(
+			'entity_name',
+			__( 'Name', 'ostheimer-seo' ),
+			array( $this, 'field_entity_name' ),
+			self::SLUG,
+			'native_seo_site',
+			array( 'label_for' => 'native_seo_entity_name' )
+		);
+
+		add_settings_field(
+			'same_as',
+			__( 'Profiles', 'ostheimer-seo' ),
+			array( $this, 'field_same_as' ),
+			self::SLUG,
+			'native_seo_site',
+			array( 'label_for' => 'native_seo_same_as' )
+		);
+
+		add_settings_section(
+			'native_seo_templates',
+			__( 'Titles and descriptions', 'ostheimer-seo' ),
+			array( $this, 'section_templates' ),
+			self::SLUG
+		);
+
+		add_settings_field(
+			'separator',
+			__( 'Separator', 'ostheimer-seo' ),
+			array( $this, 'field_separator' ),
+			self::SLUG,
+			'native_seo_templates',
+			array( 'label_for' => 'native_seo_separator' )
+		);
+
+		add_settings_field(
+			'templates',
+			__( 'Templates', 'ostheimer-seo' ),
+			array( $this, 'field_templates' ),
+			self::SLUG,
+			'native_seo_templates'
+		);
+
+		add_settings_section(
+			'native_seo_output',
+			__( 'Output', 'ostheimer-seo' ),
+			'__return_null',
+			self::SLUG
+		);
+
+		add_settings_field(
+			'schema_enabled',
+			__( 'Structured data', 'ostheimer-seo' ),
+			array( $this, 'field_schema_enabled' ),
+			self::SLUG,
+			'native_seo_output'
+		);
+
+		add_settings_field(
+			'og_fallback_image',
+			__( 'Fallback social image', 'ostheimer-seo' ),
+			array( $this, 'field_og_fallback_image' ),
+			self::SLUG,
+			'native_seo_output'
+		);
+
+		add_settings_section(
+			'native_seo_indexing',
+			__( 'Indexing', 'ostheimer-seo' ),
+			'__return_null',
+			self::SLUG
+		);
+
+		add_settings_field(
+			'robots_author',
+			__( 'Author archives', 'ostheimer-seo' ),
+			array( $this, 'field_robots_author' ),
+			self::SLUG,
+			'native_seo_indexing'
+		);
+
+		add_settings_field(
+			'robots_date',
+			__( 'Date archives', 'ostheimer-seo' ),
+			array( $this, 'field_robots_date' ),
+			self::SLUG,
+			'native_seo_indexing'
+		);
+
+		add_settings_field(
+			'robots_search',
+			__( 'Search results', 'ostheimer-seo' ),
+			array( $this, 'field_robots_search' ),
+			self::SLUG,
+			'native_seo_indexing'
+		);
+
+		add_settings_field(
+			'robots_paged',
+			__( 'Paged archives', 'ostheimer-seo' ),
+			array( $this, 'field_robots_paged' ),
+			self::SLUG,
+			'native_seo_indexing'
+		);
+
+		add_settings_field(
+			'robots_attachment',
+			__( 'Attachment pages', 'ostheimer-seo' ),
+			array( $this, 'field_robots_attachment' ),
+			self::SLUG,
+			'native_seo_indexing'
+		);
+
+		add_settings_field(
+			'robots_404',
+			__( 'Not found (404)', 'ostheimer-seo' ),
+			array( $this, 'field_robots_404' ),
+			self::SLUG,
+			'native_seo_indexing'
+		);
+	}
+
+	/**
+	 * Render the page.
+	 */
+	public function render(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		?>
+		<div class="wrap native-seo-settings">
+			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
+			<?php if ( '' !== Plugin::conflicting_plugin() ) : ?>
+				<p><?php esc_html_e( 'Another SEO plugin is active. Ostheimer SEO keeps its frontend output paused to prevent duplicate tags. Import your data, then deactivate the other SEO plugin.', 'ostheimer-seo' ); ?></p>
+			<?php endif; ?>
+
+			<p class="native-seo-intro"><?php esc_html_e( 'Your search appearance, automatically. Templates supply titles and descriptions; individual changes belong in the post editor.', 'ostheimer-seo' ); ?></p>
+			<nav class="native-seo-nav" aria-label="<?php esc_attr_e( 'Settings sections', 'ostheimer-seo' ); ?>"><a href="#native-seo-site"><?php esc_html_e( 'Site representation', 'ostheimer-seo' ); ?></a> <a href="#native-seo-templates"><?php esc_html_e( 'Titles and descriptions', 'ostheimer-seo' ); ?></a> <a href="#native-seo-ai"><?php esc_html_e( 'AI assistance', 'ostheimer-seo' ); ?></a> <a href="#native-seo-import"><?php esc_html_e( 'Import', 'ostheimer-seo' ); ?></a></nav>
+			<?php $this->import_notice(); ?>
+
+			<form action="options.php" method="post">
+				<?php
+				settings_fields( Options::GROUP );
+				do_settings_sections( self::SLUG );
+				submit_button();
+				?>
+			</form>
+
+			<h2 id="native-seo-import"><?php esc_html_e( 'Import', 'ostheimer-seo' ); ?></h2>
+			<?php $this->render_importers(); ?>
+			<?php ( new AI_Settings() )->render(); ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Intro text of the "Site representation" section.
+	 */
+	public function section_site(): void {
+		echo '<p>' . esc_html__( 'Tell search engines and AI systems who is behind this website. Use your business name or your own name.', 'ostheimer-seo' ) . '</p>';
+	}
+
+	/**
+	 * Organization / Person radio buttons.
+	 */
+	public function field_entity_type(): void {
+		$current = Options::get( 'entity_type' );
+		$name    = Options::OPTION_NAME . '[entity_type]';
+		?>
+		<fieldset>
+			<legend class="screen-reader-text"><?php esc_html_e( 'This site represents', 'ostheimer-seo' ); ?></legend>
+			<label>
+				<input type="radio" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( Options::ENTITY_ORGANIZATION ); ?>" <?php checked( $current, Options::ENTITY_ORGANIZATION ); ?>>
+				<?php esc_html_e( 'An organization', 'ostheimer-seo' ); ?>
+			</label>
+			<br>
+			<label>
+				<input type="radio" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( Options::ENTITY_PERSON ); ?>" <?php checked( $current, Options::ENTITY_PERSON ); ?>>
+				<?php esc_html_e( 'A person', 'ostheimer-seo' ); ?>
+			</label>
+			<p class="description">
+				<?php esc_html_e( 'The logo comes from Appearance → Customize → Site Identity: the site logo, falling back to the site icon.', 'ostheimer-seo' ); ?>
+			</p>
+		</fieldset>
+		<?php
+	}
+
+	/**
+	 * Entity name text field.
+	 */
+	public function field_entity_name(): void {
+		?>
+		<input type="text" class="regular-text" id="native_seo_entity_name"
+			name="<?php echo esc_attr( Options::OPTION_NAME . '[entity_name]' ); ?>"
+			value="<?php echo esc_attr( (string) Options::get( 'entity_name' ) ); ?>"
+			placeholder="<?php echo esc_attr( (string) get_bloginfo( 'name' ) ); ?>">
+		<p class="description"><?php esc_html_e( 'Leave empty to use the site title.', 'ostheimer-seo' ); ?></p>
+		<?php
+	}
+
+	/**
+	 * The sameAs textarea.
+	 */
+	public function field_same_as(): void {
+		$urls = Options::get( 'same_as' );
+		?>
+		<textarea class="large-text code" rows="4" id="native_seo_same_as"
+			name="<?php echo esc_attr( Options::OPTION_NAME . '[same_as]' ); ?>"
+			placeholder="https://"><?php echo esc_textarea( implode( "\n", is_array( $urls ) ? $urls : array() ) ); ?></textarea>
+		<p class="description"><?php esc_html_e( 'Add links to your official profiles, one per line. For example: Instagram, LinkedIn or Wikipedia. These help search engines and AI systems recognise the same person or organisation across websites.', 'ostheimer-seo' ); ?></p>
+		<?php
+	}
+
+	/**
+	 * JSON-LD on/off checkbox.
+	 */
+	public function field_schema_enabled(): void {
+		?>
+		<label>
+			<input type="checkbox" value="1"
+				name="<?php echo esc_attr( Options::OPTION_NAME . '[schema_enabled]' ); ?>"
+				<?php checked( (bool) Options::get( 'schema_enabled' ) ); ?>>
+			<?php esc_html_e( 'Help search engines and AI systems understand your website, its authors and its articles using structured data.', 'ostheimer-seo' ); ?>
+		</label>
+		<?php
+	}
+
+	/**
+	 * Media picker for the fallback Open Graph / X card image.
+	 *
+	 * Used when a page has no featured image, no per-post Open Graph image
+	 * and (for content pages) no override, and for every non-singular
+	 * request. `wp.media` needs {@see self::enqueue_assets()}'s script; without
+	 * it the "Choose image" and "Remove" buttons do nothing, but the hidden
+	 * input still submits whatever value it already has, like any other media
+	 * field in WordPress core.
+	 */
+	public function field_og_fallback_image(): void {
+		$id  = absint( Options::get( 'og_fallback_image' ) );
+		$url = $id > 0 ? wp_get_attachment_image_url( $id, 'medium' ) : false;
+		?>
+		<div class="native-seo-og-fallback-image">
+			<p>
+				<img
+					class="native-seo-og-fallback-image__preview"
+					src="<?php echo $url ? esc_url( $url ) : ''; ?>"
+					style="max-width:200px;height:auto;<?php echo $url ? '' : 'display:none;'; ?>"
+					alt="">
+			</p>
+			<input type="hidden" class="native-seo-og-fallback-image__id"
+				name="<?php echo esc_attr( Options::OPTION_NAME . '[og_fallback_image]' ); ?>"
+				value="<?php echo esc_attr( (string) $id ); ?>">
+			<button type="button" class="button native-seo-og-fallback-image__choose">
+				<?php esc_html_e( 'Choose image', 'ostheimer-seo' ); ?>
+			</button>
+			<button type="button" class="button native-seo-og-fallback-image__remove" <?php echo $id > 0 ? '' : 'style="display:none;"'; ?>>
+				<?php esc_html_e( 'Remove', 'ostheimer-seo' ); ?>
+			</button>
+			<p class="description">
+				<?php esc_html_e( 'Used for Open Graph and X card images when a page has no image of its own: pages, archives, the front page.', 'ostheimer-seo' ); ?>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * One robots checkbox.
+	 *
+	 * @param string $key         Key inside `native_seo_settings['robots']`.
+	 * @param string $label       The visible checkbox label.
+	 * @param string $description One sentence explaining the effect.
+	 */
+	private function field_robots_checkbox( string $key, string $label, string $description ): void {
+		$robots = (array) Options::get( 'robots' );
+		?>
+		<label>
+			<input type="checkbox" value="1"
+				name="<?php echo esc_attr( Options::OPTION_NAME . '[robots][' . $key . ']' ); ?>"
+				<?php checked( ! empty( $robots[ $key ] ) ); ?>>
+			<?php echo esc_html( $label ); ?>
+		</label>
+		<p class="description"><?php echo esc_html( $description ); ?></p>
+		<?php
+	}
+
+	/**
+	 * Noindex toggle for author archives. Off by default: matches Yoast SEO's
+	 * own default (ADR 0012).
+	 */
+	public function field_robots_author(): void {
+		$this->field_robots_checkbox(
+			'noindex_author',
+			__( 'Hide author archives from search results', 'ostheimer-seo' ),
+			__( 'Useful on a site with a single author, where the author archive only repeats the blog index.', 'ostheimer-seo' )
+		);
+	}
+
+	/**
+	 * Noindex toggle for date archives. On by default (ADR 0012).
+	 */
+	public function field_robots_date(): void {
+		$this->field_robots_checkbox(
+			'noindex_date',
+			__( 'Hide date archives from search results', 'ostheimer-seo' ),
+			__( 'Date archives rarely add anything a search engine should index separately from the posts they list.', 'ostheimer-seo' )
+		);
+	}
+
+	/**
+	 * Noindex toggle for internal search results. On by default (ADR 0012).
+	 */
+	public function field_robots_search(): void {
+		$this->field_robots_checkbox(
+			'noindex_search',
+			__( 'Hide search result pages from search results', 'ostheimer-seo' ),
+			__( 'A search engine result page is not something another search engine should index.', 'ostheimer-seo' )
+		);
+	}
+
+	/**
+	 * Noindex toggle for page 2 and later of any archive. Off by default:
+	 * Google asks every page of a paginated series to stay indexable and
+	 * canonicalize to itself (ADR 0012).
+	 */
+	public function field_robots_paged(): void {
+		$this->field_robots_checkbox(
+			'noindex_paged',
+			__( 'Hide page 2 and later of archives from search results', 'ostheimer-seo' ),
+			__( 'Not recommended by Google: leave archives indexable on every page unless there is a specific reason not to.', 'ostheimer-seo' )
+		);
+	}
+
+	/**
+	 * The two attachment-page toggles: redirect, and a noindex fallback for
+	 * when the redirect is off.
+	 */
+	public function field_robots_attachment(): void {
+		$this->field_robots_checkbox(
+			'redirect_attachment',
+			__( 'Redirect attachment pages to the file, or to the post they belong to', 'ostheimer-seo' ),
+			__( 'Matches Yoast SEO\'s default: an attachment page rarely has content of its own.', 'ostheimer-seo' )
+		);
+		$this->field_robots_checkbox(
+			'noindex_attachment',
+			__( 'Hide attachment pages from search results', 'ostheimer-seo' ),
+			__( 'Only relevant while the redirect above is off; a redirected page cannot be indexed either way.', 'ostheimer-seo' )
+		);
+	}
+
+	/**
+	 * Noindex toggle for the 404 page. On by default (ADR 0012).
+	 */
+	public function field_robots_404(): void {
+		$this->field_robots_checkbox(
+			'noindex_404',
+			__( 'Hide the "not found" page from search results', 'ostheimer-seo' ),
+			__( 'A 404 already answers with an HTTP error; the tag says the same thing to a crawler that ignores the status code.', 'ostheimer-seo' )
+		);
+	}
+
+	/**
+	 * Intro text of the "Titles and descriptions" section: what a template is
+	 * and which placeholders it may use.
+	 */
+	public function section_templates(): void {
+		echo '<p>' . esc_html__( 'What goes into the title element and the meta description of each kind of page. The defaults produce the titles WordPress prints on its own, so nothing changes until you edit one.', 'ostheimer-seo' ) . '</p>';
+		echo '<p>' . esc_html__( 'A placeholder that has no value on a page — a category on a post that has none — disappears, and the separator next to it disappears with it.', 'ostheimer-seo' ) . '</p>';
+
+		echo '<details><summary>' . esc_html__( 'All available placeholders', 'ostheimer-seo' ) . '</summary><ul class="native-seo-placeholders">';
+		foreach ( $this->placeholder_help() as $placeholder => $meaning ) {
+			printf(
+				'<li><code>%1$s</code> — %2$s</li>',
+				esc_html( $placeholder ),
+				esc_html( $meaning )
+			);
+		}
+		echo '</ul></details>';
+	}
+
+	/**
+	 * The placeholder list shown once above the fields (ADR 0007).
+	 *
+	 * @return array<string, string>
+	 */
+	private function placeholder_help(): array {
+		return array(
+			'{title}'            => __( 'Post, page or term title', 'ostheimer-seo' ),
+			'{sitename}'         => __( 'Site title', 'ostheimer-seo' ),
+			'{tagline}'          => __( 'Site tagline', 'ostheimer-seo' ),
+			'{sep}'              => __( 'The separator chosen above', 'ostheimer-seo' ),
+			'{excerpt}'          => __( 'Manual excerpt, or the first words of the content', 'ostheimer-seo' ),
+			'{page}'             => __( 'Page number, on page two and later', 'ostheimer-seo' ),
+			'{date}'             => __( 'Publication date, or the date an archive covers', 'ostheimer-seo' ),
+			'{modified}'         => __( 'Date of the last change', 'ostheimer-seo' ),
+			'{author}'           => __( 'Author name', 'ostheimer-seo' ),
+			'{category}'         => __( 'First category of the post', 'ostheimer-seo' ),
+			'{term}'             => __( 'Term name on a term archive', 'ostheimer-seo' ),
+			'{search}'           => __( 'Search phrase', 'ostheimer-seo' ),
+			'{year}'             => __( 'Current year', 'ostheimer-seo' ),
+			'{post_type}'        => __( 'Post type, singular', 'ostheimer-seo' ),
+			'{post_type_plural}' => __( 'Post type, plural', 'ostheimer-seo' ),
+		);
+	}
+
+	/**
+	 * The separator drop-down.
+	 */
+	public function field_separator(): void {
+		$current = (string) Options::get( 'separator' );
+		?>
+		<select id="native_seo_separator" name="<?php echo esc_attr( Options::OPTION_NAME . '[separator]' ); ?>">
+			<?php foreach ( Templates::separators() as $separator ) : ?>
+				<option value="<?php echo esc_attr( $separator ); ?>" <?php selected( $current, $separator ); ?>>
+					<?php echo esc_html( $separator ); ?>
+				</option>
+			<?php endforeach; ?>
+		</select>
+		<p class="description"><?php esc_html_e( 'Separates the page title from the website name. The previews below update immediately.', 'ostheimer-seo' ); ?></p>
+		<?php
+	}
+
+	/**
+	 * Every template, grouped: one details element per post type, per
+	 * taxonomy, and one for the pages that exist only once.
+	 */
+	public function field_templates(): void {
+		foreach ( Templates::post_types() as $post_type ) {
+			$object = get_post_type_object( $post_type );
+
+			if ( ! $object instanceof \WP_Post_Type ) {
+				continue;
+			}
+
+			$this->template_group(
+				(string) $object->labels->name,
+				array(
+					array(
+						'path'        => array( Templates::GROUP_POST_TYPE, $post_type ),
+						'label'       => __( 'Single item', 'ostheimer-seo' ),
+						'description' => true,
+					),
+				)
+			);
+		}
+
+		foreach ( Templates::taxonomies() as $taxonomy ) {
+			$object = get_taxonomy( $taxonomy );
+
+			if ( ! $object instanceof \WP_Taxonomy ) {
+				continue;
+			}
+
+			$this->template_group(
+				(string) $object->labels->name,
+				array(
+					array(
+						'path'        => array( Templates::GROUP_TAXONOMY, $taxonomy ),
+						'label'       => __( 'Term archive', 'ostheimer-seo' ),
+						'description' => true,
+					),
+				)
+			);
+		}
+
+		$rows = array();
+		foreach ( Templates::special_slots() as $slot => $label ) {
+			$rows[] = array(
+				'path'        => array( $slot ),
+				'label'       => $label,
+				'description' => Templates::CONTEXT_NOT_FOUND !== $slot,
+			);
+		}
+
+		$this->template_group( __( 'Special pages', 'ostheimer-seo' ), $rows );
+	}
+
+	/**
+	 * One collapsible group of template fields.
+	 *
+	 * @param string                                                              $label Group heading.
+	 * @param array<int, array{path: string[], label: string, description: bool}> $rows  The slots in the group.
+	 */
+	private function template_group( string $label, array $rows ): void {
+		?>
+		<details class="native-seo-templates">
+			<summary><strong><?php echo esc_html( $label ); ?></strong></summary>
+			<table class="form-table" role="presentation">
+				<tbody>
+					<?php
+					foreach ( $rows as $row ) {
+						$this->template_row( $row['path'], (string) $row['label'], __( 'Title', 'ostheimer-seo' ), 'title' );
+
+						if ( ! empty( $row['description'] ) ) {
+							$this->template_row( $row['path'], (string) $row['label'], __( 'Description', 'ostheimer-seo' ), 'description' );
+						}
+					}
+					?>
+				</tbody>
+			</table>
+		</details>
+		<?php
+	}
+
+	/**
+	 * One template text field.
+	 *
+	 * @param string[] $path  Path into the templates array, e.g. `array( 'post_type', 'post' )`.
+	 * @param string   $label Label of the slot, e.g. "Single item".
+	 * @param string   $kind_label Translated name of the kind, e.g. "Title".
+	 * @param string   $kind  `title` or `description`.
+	 */
+	private function template_row( array $path, string $label, string $kind_label, string $kind ): void {
+		$context = implode( '.', $path );
+		$name    = Options::OPTION_NAME . '[' . Templates::OPTION_KEY . ']';
+		foreach ( array_merge( $path, array( $kind ) ) as $segment ) {
+			$name .= '[' . $segment . ']';
+		}
+
+		$id = 'native_seo_template_' . sanitize_key( $context . '_' . $kind );
+		?>
+		<tr>
+			<th scope="row">
+				<label for="<?php echo esc_attr( $id ); ?>">
+					<?php
+					printf(
+						/* translators: 1: slot name such as "Single item", 2: "Title" or "Description". */
+						esc_html__( '%1$s: %2$s', 'ostheimer-seo' ),
+						esc_html( $label ),
+						esc_html( $kind_label )
+					);
+					?>
+				</label>
+			</th>
+			<td>
+				<input type="text" class="large-text code" id="<?php echo esc_attr( $id ); ?>"
+					name="<?php echo esc_attr( $name ); ?>"
+					value="<?php echo esc_attr( Templates::get( $context, $kind ) ); ?>" data-native-context="<?php echo esc_attr( $context ); ?>" data-native-kind="<?php echo esc_attr( $kind ); ?>">
+				<div class="native-seo-tokens">
+				<?php
+				foreach ( array(
+					'{title}'    => __( 'Page title', 'ostheimer-seo' ),
+					'{sep}'      => __( 'Separator', 'ostheimer-seo' ),
+					'{sitename}' => __( 'Site title', 'ostheimer-seo' ),
+					'{excerpt}'  => __( 'Content summary', 'ostheimer-seo' ),
+				) as $token => $token_label ) :
+					?>
+								<button type="button" class="button button-small" data-native-token="<?php echo esc_attr( $token ); ?>"><?php echo esc_html( $token_label ); ?></button> <?php endforeach; ?></div>
+				<div class="native-seo-template-preview native-seo-search" aria-live="polite"><small><?php esc_html_e( 'Example preview', 'ostheimer-seo' ); ?></small><p class="native-seo-preview-value"><?php echo esc_html( Template_Preview::render( $context, Templates::get( $context, $kind ), (string) Options::get( 'separator' ) ) ); ?></p><small class="native-seo-preview-status"></small></div>
+			</td>
+		</tr>
+		<?php
+	}
+
+	/**
+	 * One block per importer.
+	 */
+	private function render_importers(): void {
+		foreach ( Plugin::importers() as $importer ) {
+			$count = $importer->count();
+			?>
+			<h3><?php echo esc_html( $importer->label() ); ?></h3>
+			<?php if ( 0 === $count && ! $importer->has_site_settings() ) : ?>
+				<p>
+					<?php
+					/* translators: %s: source plugin name. */
+					printf( esc_html__( 'No %s data found on this site.', 'ostheimer-seo' ), esc_html( $importer->label() ) );
+					?>
+				</p>
+				<?php
+				continue;
+			endif;
+			?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( Import_Controller::ACTION ); ?>
+				<input type="hidden" name="action" value="<?php echo esc_attr( Import_Controller::ACTION ); ?>">
+				<input type="hidden" name="importer" value="<?php echo esc_attr( $importer->slug() ); ?>">
+				<p>
+					<?php
+					printf(
+						/* translators: 1: source plugin name, 2: number of posts. */
+						esc_html( _n( 'Found %1$s data on %2$s post.', 'Found %1$s data on %2$s posts.', $count, 'ostheimer-seo' ) ),
+						esc_html( $importer->label() ),
+						esc_html( number_format_i18n( $count ) )
+					);
+					echo ' ';
+					esc_html_e( 'Imports post SEO data and supported site templates, social profiles and identity settings. The source data is left untouched.', 'ostheimer-seo' );
+					?>
+				</p>
+				<?php if ( $importer->is_source_active() ) : ?>
+					<p class="description">
+						<?php
+						/* translators: %s: source plugin name. */
+						printf( esc_html__( '%s is still active. Deactivate it after the import to avoid duplicate meta tags and structured data.', 'ostheimer-seo' ), esc_html( $importer->label() ) );
+						?>
+					</p>
+				<?php endif; ?>
+				<p>
+					<label>
+						<input type="checkbox" name="overwrite" value="1">
+						<?php esc_html_e( 'Overwrite values Ostheimer SEO already has', 'ostheimer-seo' ); ?>
+					</label>
+				</p>
+				<?php
+				submit_button(
+					/* translators: %s: source plugin name. */
+					sprintf( __( 'Import from %s', 'ostheimer-seo' ), $importer->label() ),
+					'secondary',
+					'submit',
+					false
+				);
+				?>
+			</form>
+			<?php
+		}
+	}
+
+	/**
+	 * Show the result of a finished import, on this page only.
+	 */
+	private function import_notice(): void {
+		if ( ! isset( $_GET['native_seo_import'], $_GET['_wpnonce'] ) ) {
+			return;
+		}
+
+		if ( ! wp_verify_nonce( sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ), Import_Controller::NOTICE_NONCE ) ) {
+			return;
+		}
+
+		$importer = Plugin::importer( sanitize_key( wp_unslash( $_GET['native_seo_import'] ) ) );
+		if ( null === $importer ) {
+			return;
+		}
+
+		$posts  = isset( $_GET['posts'] ) ? absint( $_GET['posts'] ) : 0;
+		$values = isset( $_GET['values'] ) ? absint( $_GET['values'] ) : 0;
+
+		wp_admin_notice(
+			sprintf(
+				/* translators: 1: source plugin name, 2: number of posts, 3: number of values. */
+				__( 'Import from %1$s finished: %2$s posts checked, %3$s values imported.', 'ostheimer-seo' ),
+				$importer->label(),
+				number_format_i18n( $posts ),
+				number_format_i18n( $values )
+			),
+			array(
+				'type'        => 'success',
+				'dismissible' => true,
+			)
+		);
+	}
+}

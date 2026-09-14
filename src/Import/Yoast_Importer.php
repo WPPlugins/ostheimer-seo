@@ -1,0 +1,216 @@
+<?php
+/**
+ * Yoast SEO importer.
+ *
+ * @package Native_SEO
+ */
+
+namespace Native_SEO\Import;
+
+use Native_SEO\Meta;
+
+/**
+ * Copies per-post data from Yoast SEO's `_yoast_wpseo_*` postmeta.
+ *
+ * Imported: SEO title, meta description, canonical URL, robots directives,
+ * Open Graph image. Yoast's rows are read only and never changed (ADR 0006).
+ */
+final class Yoast_Importer implements Importer {
+
+	/**
+	 * Prefix of every Yoast SEO postmeta key.
+	 */
+	public const META_PREFIX = '_yoast_wpseo_';
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function slug(): string {
+		return 'yoast';
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function label(): string {
+		return 'Yoast SEO';
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function is_source_active(): bool {
+		return defined( 'WPSEO_VERSION' );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function count(): int {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off admin query; WordPress has no API for "posts with any meta key of this prefix".
+		$count = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT( DISTINCT post_id ) FROM {$wpdb->postmeta} WHERE meta_key LIKE %s",
+				$wpdb->esc_like( self::META_PREFIX ) . '%'
+			)
+		);
+
+		return (int) $count;
+	}
+
+	/** Whether the source has site settings, even without per-post overrides. */
+	public function has_site_settings(): bool {
+		foreach ( array( 'wpseo_titles', 'wpseo_social' ) as $option ) {
+			$value = get_option( $option, array() );
+			if ( is_array( $value ) && ! empty( $value ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Import one batch of posts.
+	 *
+	 * @param int  $offset    Number of posts already handled.
+	 * @param int  $limit     Batch size.
+	 * @param bool $overwrite Replace values Ostheimer SEO already has.
+	 */
+	public function run( int $offset, int $limit, bool $overwrite ): Batch_Result {
+		if ( 0 === $offset ) {
+			Yoast_Settings::run( $overwrite );
+		}
+		$post_ids = $this->post_ids( $offset, $limit );
+
+		if ( empty( $post_ids ) ) {
+			return new Batch_Result( 0, 0, true );
+		}
+
+		update_meta_cache( 'post', $post_ids );
+
+		$values = 0;
+		foreach ( $post_ids as $post_id ) {
+			$values += $this->import_post( $post_id, $overwrite );
+		}
+
+		return new Batch_Result( count( $post_ids ), $values, count( $post_ids ) < $limit );
+	}
+
+	/**
+	 * Import one post.
+	 *
+	 * @param int  $post_id   Post ID.
+	 * @param bool $overwrite Replace values Ostheimer SEO already has.
+	 * @return int Number of meta values written.
+	 */
+	public function import_post( int $post_id, bool $overwrite ): int {
+		$written = 0;
+
+		$written += $this->write( $post_id, Meta::TITLE, Placeholders::from_yoast( $this->source( $post_id, 'title' ) ), $overwrite );
+		$written += $this->write( $post_id, Meta::DESCRIPTION, Placeholders::from_yoast( $this->source( $post_id, 'metadesc' ) ), $overwrite );
+		$written += $this->write( $post_id, Meta::CANONICAL, $this->source( $post_id, 'canonical' ), $overwrite );
+		$written += $this->write( $post_id, Meta::ROBOTS, $this->robots( $post_id ), $overwrite );
+
+		$image_id  = (int) $this->source( $post_id, 'opengraph-image-id' );
+		$image_url = $this->source( $post_id, 'opengraph-image' );
+
+		if ( $image_id <= 0 && '' !== $image_url ) {
+			$image_id = (int) attachment_url_to_postid( $image_url );
+		}
+
+		if ( $image_id > 0 && 'attachment' === get_post_type( $image_id ) ) {
+			$written += $this->write( $post_id, Meta::OG_IMAGE_ID, $image_id, $overwrite );
+		} elseif ( '' !== $image_url ) {
+			$written += $this->write( $post_id, Meta::OG_IMAGE_URL, $image_url, $overwrite );
+		}
+
+		return $written;
+	}
+
+	/**
+	 * Translate Yoast's three robots fields into one directive string.
+	 *
+	 * Yoast stores noindex as `1`, an explicit index as `2`, nofollow as `1`,
+	 * and the advanced directives as a comma-separated list.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	private function robots( int $post_id ): string {
+		$directives = array();
+
+		$noindex = $this->source( $post_id, 'meta-robots-noindex' );
+		if ( '1' === $noindex ) {
+			$directives[] = 'noindex';
+		} elseif ( '2' === $noindex ) {
+			$directives[] = 'index';
+		}
+
+		if ( '1' === $this->source( $post_id, 'meta-robots-nofollow' ) ) {
+			$directives[] = 'nofollow';
+		}
+
+		foreach ( explode( ',', $this->source( $post_id, 'meta-robots-adv' ) ) as $token ) {
+			$directives[] = trim( $token );
+		}
+
+		return Meta::sanitize_robots( $directives );
+	}
+
+	/**
+	 * Write one value unless it is empty or must not overwrite an existing one.
+	 *
+	 * @param int    $post_id   Post ID.
+	 * @param string $key       Ostheimer SEO meta key.
+	 * @param mixed  $value     Value to store.
+	 * @param bool   $overwrite Replace an existing value.
+	 * @return int 1 when the field was imported, else 0.
+	 */
+	private function write( int $post_id, string $key, mixed $value, bool $overwrite ): int {
+		if ( '' === $value || 0 === $value || null === $value ) {
+			return 0;
+		}
+
+		if ( ! $overwrite && Meta::has( $post_id, $key ) ) {
+			return 0;
+		}
+
+		return Meta::set( $post_id, $key, $value ) ? 1 : 0;
+	}
+
+	/**
+	 * Read one Yoast meta value as a string.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $name    Key without the `_yoast_wpseo_` prefix.
+	 */
+	private function source( int $post_id, string $name ): string {
+		$value = get_post_meta( $post_id, self::META_PREFIX . $name, true );
+
+		return is_scalar( $value ) ? trim( (string) $value ) : '';
+	}
+
+	/**
+	 * IDs of posts that carry Yoast data, in a stable order.
+	 *
+	 * @param int $offset Offset.
+	 * @param int $limit  Batch size.
+	 * @return int[]
+	 */
+	private function post_ids( int $offset, int $limit ): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off admin query; WordPress has no API for "posts with any meta key of this prefix".
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key LIKE %s ORDER BY post_id ASC LIMIT %d, %d",
+				$wpdb->esc_like( self::META_PREFIX ) . '%',
+				$offset,
+				$limit
+			)
+		);
+
+		return array_map( 'intval', (array) $ids );
+	}
+}
