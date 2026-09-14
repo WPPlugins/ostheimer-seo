@@ -14,8 +14,8 @@ use Native_SEO\Options;
 use Native_SEO\Text;
 
 /**
- * Assembles Organization/Person, WebSite, WebPage, Article, ImageObject,
- * author Person and BreadcrumbList into one connected graph.
+ * Assembles Organization/LocalBusiness/Person, WebSite, WebPage, Article,
+ * ImageObject, author Person and BreadcrumbList into one connected graph.
  *
  * `@id` conventions (ADR 0005):
  *
@@ -45,7 +45,7 @@ final class Builder {
 	private string $language;
 
 	/**
-	 * `@id` of the site entity (Organization or Person).
+	 * `@id` of the site entity (Organization, LocalBusiness or Person).
 	 *
 	 * @var string
 	 */
@@ -70,19 +70,33 @@ final class Builder {
 	}
 
 	/**
-	 * The Organization or Person that runs the site.
+	 * The Organization, LocalBusiness or Person that runs the site.
 	 *
 	 * @param Graph $graph The graph.
 	 */
 	private function add_site_entity( Graph $graph ): void {
-		$is_person = Options::ENTITY_PERSON === Options::get( 'entity_type' );
+		$entity_type       = Options::get( 'entity_type' );
+		$is_person         = Options::ENTITY_PERSON === $entity_type;
+		$is_local_business = Options::ENTITY_LOCAL_BUSINESS === $entity_type;
+		$schema_type       = $is_person ? 'Person' : 'Organization';
+
+		if ( $is_local_business ) {
+			$local       = Options::get( 'local_business' );
+			$local       = is_array( $local ) ? $local : array();
+			$stored_type = is_string( $local['type'] ?? null ) ? $local['type'] : '';
+			$schema_type = in_array( $stored_type, Options::local_business_types(), true ) ? $stored_type : 'LocalBusiness';
+		}
 
 		$node = array(
-			'@type' => $is_person ? 'Person' : 'Organization',
+			'@type' => $schema_type,
 			'@id'   => $this->site_entity_id,
 			'name'  => Options::entity_name(),
 			'url'   => home_url( '/' ),
 		);
+
+		if ( $is_local_business ) {
+			$node = array_merge( $node, $this->local_business_properties( $local ) );
+		}
 
 		$logo = $this->site_logo();
 		if ( null !== $logo ) {
@@ -108,6 +122,44 @@ final class Builder {
 		}
 
 		$graph->add( $this->filter_node( $node, 'site_entity' ) );
+	}
+
+	/**
+	 * Non-empty LocalBusiness contact, address and service-area properties.
+	 *
+	 * @param array<string, mixed> $settings Sanitized local-business settings.
+	 * @return array<string, mixed>
+	 */
+	private function local_business_properties( array $settings ): array {
+		$properties = array();
+
+		foreach ( array( 'telephone', 'email' ) as $key ) {
+			if ( is_string( $settings[ $key ] ?? null ) && '' !== $settings[ $key ] ) {
+				$properties[ $key ] = $settings[ $key ];
+			}
+		}
+
+		$address = array( '@type' => 'PostalAddress' );
+		foreach ( array(
+			'street_address'   => 'streetAddress',
+			'address_locality' => 'addressLocality',
+			'address_region'   => 'addressRegion',
+			'postal_code'      => 'postalCode',
+			'address_country'  => 'addressCountry',
+		) as $setting => $property ) {
+			if ( is_string( $settings[ $setting ] ?? null ) && '' !== $settings[ $setting ] ) {
+				$address[ $property ] = $settings[ $setting ];
+			}
+		}
+		if ( count( $address ) > 1 ) {
+			$properties['address'] = $address;
+		}
+
+		if ( is_string( $settings['area_served'] ?? null ) && '' !== $settings['area_served'] ) {
+			$properties['areaServed'] = $settings['area_served'];
+		}
+
+		return $properties;
 	}
 
 	/**

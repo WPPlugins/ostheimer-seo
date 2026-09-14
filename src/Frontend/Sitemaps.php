@@ -16,6 +16,7 @@ final class Sitemaps {
 	public function register(): void {
 		add_filter( 'wp_sitemaps_post_types', array( $this, 'types' ) );
 		add_filter( 'wp_sitemaps_taxonomies', array( $this, 'taxonomies' ) );
+		add_filter( 'wp_sitemaps_taxonomies_query_args', array( $this, 'terms' ) );
 		add_filter( 'wp_sitemaps_posts_query_args', array( $this, 'posts' ) );
 		add_filter( 'wp_sitemaps_add_provider', array( $this, 'provider' ), 10, 2 );
 		add_filter( 'wp_sitemaps_posts_entry', array( $this, 'entry' ), 10, 2 );
@@ -73,6 +74,34 @@ final class Sitemaps {
 			// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- Explicit developer-supplied exclusions only; the default does not add this query parameter.
 			$args['post__not_in'] = array_unique( array_merge( $args['post__not_in'] ?? array(), array_map( 'absint', $excluded ) ) );
 		}
+		return $args;
+	}
+
+	/**
+	 * Exclude noindex terms in both the count and entry queries, before pagination.
+	 *
+	 * @param array $args Core term query arguments.
+	 * @return array
+	 */
+	public function terms( array $args ): array {
+		$restriction = array(
+			'relation' => 'OR',
+			array(
+				'key'     => Meta::ROBOTS,
+				'compare' => 'NOT EXISTS',
+			),
+			array(
+				'key'     => Meta::ROBOTS,
+				'value'   => 'noindex',
+				'compare' => 'NOT LIKE',
+			),
+		);
+		// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The same restriction must apply before core counts and paginates terms.
+		$args['meta_query'] = empty( $args['meta_query'] ) ? $restriction : array(
+			'relation' => 'AND',
+			$args['meta_query'],
+			$restriction,
+		);
 		return $args;
 	}
 

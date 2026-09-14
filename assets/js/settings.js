@@ -2,9 +2,19 @@
 (function () {
 	'use strict';
 	document.addEventListener('DOMContentLoaded', function () {
-		var headings = document.querySelectorAll('.native-seo-settings form > h2');
-		if (headings[0]) headings[0].id = 'native-seo-site';
-		if (headings[1]) headings[1].id = 'native-seo-templates';
+		function focusSection(hash) {
+			var target = hash && document.getElementById(hash.slice(1));
+			if (target) {
+				target.setAttribute('tabindex','-1');
+				target.focus({preventScroll:true});
+			}
+		}
+		document.querySelectorAll('.native-seo-nav a[href^="#"]').forEach(function (link) {
+			link.addEventListener('click', function () {
+				window.setTimeout(function () {focusSection(link.hash);}, 0);
+			});
+		});
+		if (window.location.hash) window.setTimeout(function () {focusSection(window.location.hash);}, 0);
 		var separator = document.getElementById('native_seo_separator');
 		document.querySelectorAll('[data-native-context]').forEach(function (input) {
 			var cell = input.closest('td'), output = cell.querySelector('.native-seo-preview-value');

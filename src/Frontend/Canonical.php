@@ -9,6 +9,7 @@ namespace Native_SEO\Frontend;
 
 use Native_SEO\Context;
 use Native_SEO\Meta;
+use Native_SEO\Term_Meta;
 
 /**
  * Prints exactly one `<link rel="canonical">`, from the per-object override
@@ -55,7 +56,8 @@ final class Canonical {
 			return;
 		}
 
-		if ( $this->robots->is_noindex() ) {
+		/** Filters whether valid noindex pages retain a canonical; errors still omit it. */
+		if ( $this->robots->is_noindex() && ! apply_filters( 'native_seo_canonical_on_noindex', false ) ) {
 			return;
 		}
 
@@ -81,6 +83,11 @@ final class Canonical {
 			if ( Meta::has( $object_id, Meta::CANONICAL ) ) {
 				$url = (string) Meta::get( $object_id, Meta::CANONICAL );
 			}
+		}
+
+		$term = get_queried_object();
+		if ( $term instanceof \WP_Term && ( is_category() || is_tag() || is_tax() ) ) {
+			$url = Term_Meta::get( $term->term_id, Meta::CANONICAL );
 		}
 
 		if ( '' === $url ) {

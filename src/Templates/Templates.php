@@ -25,6 +25,7 @@ use Native_SEO\Options;
  *     ├── search      → title, description
  *     ├── not_found   → title
  *     ├── post_type   → post, page, …  → title, description
+ *     ├── post_type_archive → public types with an archive → title, description
  *     └── taxonomy    → category, post_tag, …  → title, description
  *
  * The defaults reproduce what `wp_get_document_title()` prints today, so
@@ -48,8 +49,7 @@ final class Templates {
 	public const GROUP_TAXONOMY = 'taxonomy';
 
 	/**
-	 * Context key of a post type archive. Not a stored slot: post type
-	 * archives fall back to {@see Templates::fallback()}.
+	 * Storage group and context key for post type archive templates.
 	 */
 	public const CONTEXT_POST_TYPE_ARCHIVE = 'post_type_archive';
 
@@ -134,6 +134,13 @@ final class Templates {
 				'description' => '{excerpt}',
 			);
 		}
+		$defaults[ self::CONTEXT_POST_TYPE_ARCHIVE ] = array();
+		foreach ( self::archive_types() as $post_type ) {
+			$defaults[ self::CONTEXT_POST_TYPE_ARCHIVE ][ $post_type ] = array(
+				'title'       => self::default_title( 'post_type_archive' ),
+				'description' => '',
+			);
+		}
 
 		$defaults[ self::GROUP_TAXONOMY ] = array();
 		foreach ( self::taxonomies() as $taxonomy ) {
@@ -153,6 +160,15 @@ final class Templates {
 	 */
 	public static function post_types(): array {
 		return array_values( (array) get_post_types( array( 'public' => true ), 'names' ) );
+	}
+
+	/**
+	 * Public post types with a real archive, including string-valued archive slugs.
+	 *
+	 * @return string[]
+	 */
+	public static function archive_types(): array {
+		return array_values( array_filter( self::post_types(), static fn( string $type ): bool => ! empty( get_post_type_object( $type )->has_archive ) ) );
 	}
 
 	/**
@@ -241,8 +257,7 @@ final class Templates {
 	/**
 	 * What a context without a stored slot renders.
 	 *
-	 * Post type archives have no setting (their title is the plural label,
-	 * which nobody edits per post type today), and a taxonomy without a slot —
+	 * An archive or taxonomy without a stored slot —
 	 * `post_format`, or one registered after the settings were saved — should
 	 * still get the same title WordPress prints. Both come from here.
 	 *

@@ -52,6 +52,9 @@ final class Uninstaller {
 			)
 		);
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall removes only this plugin's term fields; source Yoast options remain untouched.
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->termmeta} WHERE meta_key LIKE %s", $wpdb->esc_like( Meta::PREFIX ) . '%' ) );
+
 		wp_cache_flush();
 	}
 }

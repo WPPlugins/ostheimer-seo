@@ -39,12 +39,16 @@ final class Plugin {
 		self::$booted = true;
 
 		add_action( 'init', array( Meta::class, 'register' ), 20 );
+		add_action( 'init', array( Term_Meta::class, 'register' ), 20 );
+		add_action( 'init', array( Primary_Term::class, 'register' ), 20 );
+		( new Admin\Taxonomy_Editor() )->register();
 		( new Admin\Editor() )->register();
 		( new Admin\Template_Preview() )->register();
 		( new AI\Generator() )->register();
 		( new Indexing_Policy() )->register();
 
 		if ( '' === self::conflicting_plugin() ) {
+			add_filter( 'post_link_category', array( Primary_Term::class, 'permalink_category' ), 10, 3 );
 			( new Compatibility\AdSimple_Magazine() )->register();
 			( new IndexNow() )->register();
 			( new Head() )->register();

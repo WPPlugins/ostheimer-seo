@@ -84,9 +84,20 @@ final class Breadcrumbs {
 				$items[] = self::item( Text::plain( get_the_title( $blog_page ) ), (string) get_permalink( $blog_page ) );
 			}
 
-			$categories = get_the_category( $post->ID );
+			$primary    = Primary_Term::get( $post->ID, 'category' );
+			$categories = $primary ? array( $primary ) : get_the_category( $post->ID );
 			if ( ! empty( $categories ) ) {
-				array_push( $items, ...self::term_chain( $categories[0] ) );
+				$category_items = self::term_chain( $categories[0] );
+
+				if (
+					! empty( $items )
+					&& ! empty( $category_items )
+					&& $items[ array_key_last( $items ) ]['name'] === $category_items[0]['name']
+				) {
+					array_shift( $category_items );
+				}
+
+				array_push( $items, ...$category_items );
 			}
 		} elseif ( is_post_type_hierarchical( $post->post_type ) ) {
 			foreach ( array_reverse( get_post_ancestors( $post ) ) as $ancestor_id ) {

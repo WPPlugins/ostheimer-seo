@@ -137,6 +137,11 @@ final class Context {
 			$template = (string) Meta::get( $object_id, $meta_key );
 		}
 
+		$term = get_queried_object();
+		if ( $term instanceof \WP_Term && ( is_category() || is_tag() || is_tax() ) ) {
+			$template = Term_Meta::get( $term->term_id, $meta_key );
+		}
+
 		if ( '' === $template ) {
 			$template = Templates::get( $context, $kind );
 		}

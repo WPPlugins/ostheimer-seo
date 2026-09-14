@@ -66,8 +66,8 @@ final class Template_Preview {
 			'modified' => wp_date( get_option( 'date_format' ) ),
 			'year'     => wp_date( 'Y' ),
 		);
-		if ( str_starts_with( $context, 'post_type.' ) ) {
-			$type = get_post_type_object( substr( $context, 10 ) );
+		if ( str_starts_with( $context, 'post_type.' ) || str_starts_with( $context, 'post_type_archive.' ) ) {
+			$type = get_post_type_object( substr( $context, strpos( $context, '.' ) + 1 ) );
 			if ( $type ) {
 				$values['post_type']        = $type->labels->singular_name;
 				$values['post_type_plural'] = $type->labels->name;

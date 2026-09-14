@@ -42,7 +42,7 @@ final class AI_Settings {
 	public function render(): void {
 		$settings = Generator::settings();
 		?>
-		<section id="native-seo-ai">
+		<section id="native-seo-ai" tabindex="-1">
 		<h2><?php esc_html_e( 'AI assistance', 'ostheimer-seo' ); ?></h2>
 		<p><?php esc_html_e( 'Generate titles and descriptions from your content with your own OpenRouter key. Ordinary SEO templates work without AI or an account.', 'ostheimer-seo' ); ?></p>
 		<p><strong><?php echo Generator::ready() ? esc_html__( 'Configured. The next generation will test the connection.', 'ostheimer-seo' ) : esc_html__( 'AI is not connected.', 'ostheimer-seo' ); ?></strong></p>

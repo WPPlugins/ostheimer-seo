@@ -26,12 +26,6 @@ use Native_SEO\Text;
 final class Open_Graph {
 
 	/**
-	 * Meta property names that are printed with `name=` instead of
-	 * `property=`, because they are X Cards, not Open Graph.
-	 */
-	private const NAME_ATTRIBUTE = array( 'twitter:card' );
-
-	/**
 	 * Hook into the front end.
 	 */
 	public function register(): void {
@@ -288,7 +282,7 @@ final class Open_Graph {
 		$output = '';
 
 		foreach ( $tags as $property => $value ) {
-			$attribute = in_array( $property, self::NAME_ATTRIBUTE, true ) ? 'name' : 'property';
+			$attribute = str_starts_with( (string) $property, 'twitter:' ) ? 'name' : 'property';
 
 			foreach ( (array) $value as $content ) {
 				$content = (string) $content;

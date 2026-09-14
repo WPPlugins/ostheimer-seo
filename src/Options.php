@@ -38,6 +38,11 @@ final class Options {
 	public const ENTITY_PERSON = 'person';
 
 	/**
+	 * Site entity type: the site is a local business.
+	 */
+	public const ENTITY_LOCAL_BUSINESS = 'local_business';
+
+	/**
 	 * Default values. Every key that may appear in the option is listed here;
 	 * unknown keys are dropped on save.
 	 *
@@ -47,6 +52,7 @@ final class Options {
 		return array(
 			'entity_type'        => self::ENTITY_ORGANIZATION,
 			'entity_name'        => '',
+			'local_business'     => self::local_business_defaults(),
 			'same_as'            => array(),
 			'schema_enabled'     => true,
 			'separator'          => Templates::DEFAULT_SEPARATOR,
@@ -58,6 +64,66 @@ final class Options {
 			'noindex_taxonomies' => array(),
 			'indexnow_enabled'   => false,
 			'indexnow_key'       => '',
+		);
+	}
+
+	/**
+	 * LocalBusiness and its direct schema.org subtypes supported by the UI.
+	 *
+	 * @return string[]
+	 */
+	public static function local_business_types(): array {
+		return array(
+			'LocalBusiness',
+			'AnimalShelter',
+			'ArchiveOrganization',
+			'AutomotiveBusiness',
+			'ChildCare',
+			'Dentist',
+			'DryCleaningOrLaundry',
+			'EmergencyService',
+			'EmploymentAgency',
+			'EntertainmentBusiness',
+			'FinancialService',
+			'FoodEstablishment',
+			'GovernmentOffice',
+			'HealthAndBeautyBusiness',
+			'HomeAndConstructionBusiness',
+			'InternetCafe',
+			'LegalService',
+			'Library',
+			'LodgingBusiness',
+			'MedicalBusiness',
+			'ProfessionalService',
+			'RadioStation',
+			'RealEstateAgent',
+			'RecyclingCenter',
+			'SelfStorage',
+			'ShoppingCenter',
+			'SportsActivityLocation',
+			'Store',
+			'TelevisionStation',
+			'TouristInformationCenter',
+			'TravelAgency',
+		);
+	}
+
+	/**
+	 * Empty local-business details for non-local sites and partial forms.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function local_business_defaults(): array {
+		return array(
+			'type'             => 'LocalBusiness',
+			'telephone'        => '',
+			'email'            => '',
+			'street_address'   => '',
+			'address_locality' => '',
+			'address_region'   => '',
+			'postal_code'      => '',
+			'address_country'  => '',
+			'area_served'      => '',
 		);
 	}
 
@@ -111,6 +177,11 @@ final class Options {
 			array_intersect_key( is_array( $stored['robots'] ?? null ) ? $stored['robots'] : array(), $defaults['robots'] )
 		);
 
+		$all['local_business'] = array_merge(
+			$defaults['local_business'],
+			array_intersect_key( is_array( $stored['local_business'] ?? null ) ? $stored['local_business'] : array(), $defaults['local_business'] )
+		);
+
 		return $all;
 	}
 
@@ -143,14 +214,15 @@ final class Options {
 		$input = is_array( $input ) ? $input : array();
 		$clean = self::defaults();
 
-		$type                 = isset( $input['entity_type'] ) && is_scalar( $input['entity_type'] ) ? (string) $input['entity_type'] : '';
-		$clean['entity_type'] = in_array( $type, array( self::ENTITY_ORGANIZATION, self::ENTITY_PERSON ), true )
+		$type                    = isset( $input['entity_type'] ) && is_scalar( $input['entity_type'] ) ? (string) $input['entity_type'] : '';
+		$clean['entity_type']    = in_array( $type, array( self::ENTITY_ORGANIZATION, self::ENTITY_PERSON, self::ENTITY_LOCAL_BUSINESS ), true )
 			? $type
 			: self::ENTITY_ORGANIZATION;
+		$clean['local_business'] = self::sanitize_local_business( $input['local_business'] ?? array() );
 
 		foreach ( array(
-			'noindex_post_types' => Templates::post_types(),
-			'noindex_taxonomies' => Templates::taxonomies(),
+			'noindex_post_types' => Indexing_Policy::post_types(),
+			'noindex_taxonomies' => Indexing_Policy::taxonomies(),
 		) as $key => $known ) {
 			$values        = isset( $input[ $key ] ) && is_array( $input[ $key ] ) ? array_filter( $input[ $key ], 'is_string' ) : array();
 			$clean[ $key ] = array_values( array_intersect( $known, $values ) );
@@ -173,6 +245,35 @@ final class Options {
 		$clean['robots']            = self::sanitize_robots( is_array( $input['robots'] ?? null ) ? $input['robots'] : array() );
 		$clean['schema_logo']       = self::sanitize_image_id( $input['schema_logo'] ?? self::get( 'schema_logo' ) );
 		$clean['og_fallback_image'] = self::sanitize_image_id( $input['og_fallback_image'] ?? 0 );
+
+		return $clean;
+	}
+
+	/**
+	 * Keep only supported LocalBusiness details and schema types.
+	 *
+	 * @param mixed $input Raw local-business field group.
+	 * @return array<string, string>
+	 */
+	private static function sanitize_local_business( mixed $input ): array {
+		$input = is_array( $input ) ? $input : array();
+		$clean = self::local_business_defaults();
+		$type  = is_scalar( $input['type'] ?? null ) ? (string) $input['type'] : '';
+
+		if ( in_array( $type, self::local_business_types(), true ) ) {
+			$clean['type'] = $type;
+		}
+
+		foreach ( array( 'telephone', 'street_address', 'address_locality', 'address_region', 'postal_code', 'area_served' ) as $key ) {
+			$clean[ $key ] = is_scalar( $input[ $key ] ?? null ) ? sanitize_text_field( (string) $input[ $key ] ) : '';
+		}
+
+		$clean['email'] = is_scalar( $input['email'] ?? null ) ? sanitize_email( (string) $input['email'] ) : '';
+
+		$country = is_scalar( $input['address_country'] ?? null ) ? strtoupper( sanitize_text_field( (string) $input['address_country'] ) ) : '';
+		if ( preg_match( '/^[A-Z]{2}$/', $country ) ) {
+			$clean['address_country'] = $country;
+		}
 
 		return $clean;
 	}

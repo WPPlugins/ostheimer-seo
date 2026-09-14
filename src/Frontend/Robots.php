@@ -8,6 +8,7 @@
 namespace Native_SEO\Frontend;
 
 use Native_SEO\Meta;
+use Native_SEO\Term_Meta;
 use Native_SEO\Options;
 
 /**
@@ -129,6 +130,11 @@ final class Robots {
 			if ( Meta::has( $object_id, Meta::ROBOTS ) ) {
 				$meta_robots = (string) Meta::get( $object_id, Meta::ROBOTS );
 			}
+		}
+
+		$term = get_queried_object();
+		if ( $term instanceof \WP_Term && ( is_category() || is_tag() || is_tax() ) ) {
+			$meta_robots = Term_Meta::get( $term->term_id, Meta::ROBOTS );
 		}
 
 		$directives = self::resolve_directives( $meta_robots, $this->archive_noindex() );

@@ -116,7 +116,8 @@ final class Settings_Page {
 			'native_seo_site',
 			__( 'Site representation', 'ostheimer-seo' ),
 			array( $this, 'section_site' ),
-			self::SLUG
+			self::SLUG,
+			$this->section_args( 'native-seo-site' )
 		);
 
 		add_settings_field(
@@ -137,6 +138,14 @@ final class Settings_Page {
 		);
 
 		add_settings_field(
+			'local_business',
+			__( 'Local business details', 'ostheimer-seo' ),
+			array( $this, 'field_local_business' ),
+			self::SLUG,
+			'native_seo_site'
+		);
+
+		add_settings_field(
 			'same_as',
 			__( 'Profiles', 'ostheimer-seo' ),
 			array( $this, 'field_same_as' ),
@@ -149,7 +158,8 @@ final class Settings_Page {
 			'native_seo_templates',
 			__( 'Titles and descriptions', 'ostheimer-seo' ),
 			array( $this, 'section_templates' ),
-			self::SLUG
+			self::SLUG,
+			$this->section_args( 'native-seo-templates' )
 		);
 
 		add_settings_field(
@@ -173,7 +183,8 @@ final class Settings_Page {
 			'native_seo_output',
 			__( 'Output', 'ostheimer-seo' ),
 			'__return_null',
-			self::SLUG
+			self::SLUG,
+			$this->section_args( 'native-seo-output' )
 		);
 
 		add_settings_field(
@@ -195,8 +206,9 @@ final class Settings_Page {
 		add_settings_section(
 			'native_seo_indexing',
 			__( 'Indexing', 'ostheimer-seo' ),
-			'__return_null',
-			self::SLUG
+			array( $this, 'section_indexing' ),
+			self::SLUG,
+			$this->section_args( 'native-seo-indexing' )
 		);
 
 		add_settings_field(
@@ -249,6 +261,22 @@ final class Settings_Page {
 	}
 
 	/**
+	 * Settings API wrappers that provide stable, keyboard-focusable anchors.
+	 *
+	 * WordPress 6.5, the plugin's minimum, supports these section arguments.
+	 *
+	 * @param string $id Stable section anchor.
+	 * @return array<string, string>
+	 */
+	private function section_args( string $id ): array {
+		return array(
+			'before_section' => '<section id="' . esc_attr( $id ) . '" class="%s" tabindex="-1">',
+			'after_section'  => '</section>',
+			'section_class'  => 'native-seo-settings-section',
+		);
+	}
+
+	/**
 	 * Render the page.
 	 */
 	public function render(): void {
@@ -263,7 +291,14 @@ final class Settings_Page {
 			<?php endif; ?>
 
 			<p class="native-seo-intro"><?php esc_html_e( 'Your search appearance, automatically. Templates supply titles and descriptions; individual changes belong in the post editor.', 'ostheimer-seo' ); ?></p>
-			<nav class="native-seo-nav" aria-label="<?php esc_attr_e( 'Settings sections', 'ostheimer-seo' ); ?>"><a href="#native-seo-site"><?php esc_html_e( 'Site representation', 'ostheimer-seo' ); ?></a> <a href="#native-seo-templates"><?php esc_html_e( 'Titles and descriptions', 'ostheimer-seo' ); ?></a> <a href="#native-seo-ai"><?php esc_html_e( 'AI assistance', 'ostheimer-seo' ); ?></a> <a href="#native-seo-import"><?php esc_html_e( 'Import', 'ostheimer-seo' ); ?></a></nav>
+			<nav class="native-seo-nav" aria-label="<?php esc_attr_e( 'Settings sections', 'ostheimer-seo' ); ?>">
+				<a href="#native-seo-site"><?php esc_html_e( 'Site representation', 'ostheimer-seo' ); ?></a>
+				<a href="#native-seo-templates"><?php esc_html_e( 'Titles and descriptions', 'ostheimer-seo' ); ?></a>
+				<a href="#native-seo-output"><?php esc_html_e( 'Output', 'ostheimer-seo' ); ?></a>
+				<a href="#native-seo-indexing"><?php esc_html_e( 'Indexing', 'ostheimer-seo' ); ?></a>
+				<a href="#native-seo-ai"><?php esc_html_e( 'AI assistance', 'ostheimer-seo' ); ?></a>
+				<a href="#native-seo-import"><?php esc_html_e( 'Import', 'ostheimer-seo' ); ?></a>
+			</nav>
 			<?php $this->import_notice(); ?>
 
 			<form action="options.php" method="post">
@@ -274,7 +309,7 @@ final class Settings_Page {
 				?>
 			</form>
 
-			<h2 id="native-seo-import"><?php esc_html_e( 'Import', 'ostheimer-seo' ); ?></h2>
+			<h2 id="native-seo-import" tabindex="-1"><?php esc_html_e( 'Import', 'ostheimer-seo' ); ?></h2>
 			<?php $this->render_importers(); ?>
 			<?php ( new AI_Settings() )->render(); ?>
 		</div>
@@ -288,8 +323,22 @@ final class Settings_Page {
 		echo '<p>' . esc_html__( 'Tell search engines and AI systems who is behind this website. Use your business name or your own name.', 'ostheimer-seo' ) . '</p>';
 	}
 
+	/** Explain the shared indexing/sitemap policy and link to core's sitemap. */
+	public function section_indexing(): void {
+		$sitemap_url = get_sitemap_url( 'index' );
+		if ( ! is_string( $sitemap_url ) || '' === $sitemap_url ) {
+			$sitemap_url = home_url( '/wp-sitemap.xml' );
+		}
+		?>
+		<p>
+			<?php esc_html_e( 'Selected content types and taxonomies are excluded from both search engine indexing and the WordPress XML sitemap.', 'ostheimer-seo' ); ?>
+			<a href="<?php echo esc_url( $sitemap_url ); ?>"><?php esc_html_e( 'View XML sitemap', 'ostheimer-seo' ); ?></a>
+		</p>
+		<?php
+	}
+
 	/**
-	 * Organization / Person radio buttons.
+	 * Organization / local business / person radio buttons.
 	 */
 	public function field_entity_type(): void {
 		$current = Options::get( 'entity_type' );
@@ -303,6 +352,11 @@ final class Settings_Page {
 			</label>
 			<br>
 			<label>
+				<input type="radio" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( Options::ENTITY_LOCAL_BUSINESS ); ?>" <?php checked( $current, Options::ENTITY_LOCAL_BUSINESS ); ?>>
+				<?php esc_html_e( 'A local business', 'ostheimer-seo' ); ?>
+			</label>
+			<br>
+			<label>
 				<input type="radio" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( Options::ENTITY_PERSON ); ?>" <?php checked( $current, Options::ENTITY_PERSON ); ?>>
 				<?php esc_html_e( 'A person', 'ostheimer-seo' ); ?>
 			</label>
@@ -310,6 +364,71 @@ final class Settings_Page {
 				<?php esc_html_e( 'The logo comes from Appearance → Customize → Site Identity: the site logo, falling back to the site icon.', 'ostheimer-seo' ); ?>
 			</p>
 		</fieldset>
+		<?php
+	}
+
+	/**
+	 * LocalBusiness subtype, contact details, postal address and service area.
+	 */
+	public function field_local_business(): void {
+		$values = Options::get( 'local_business' );
+		$values = is_array( $values ) ? $values : array();
+		$prefix = Options::OPTION_NAME . '[local_business]';
+		$type   = is_string( $values['type'] ?? null ) ? $values['type'] : 'LocalBusiness';
+		?>
+		<fieldset class="native-seo-local-business">
+			<legend class="screen-reader-text"><?php esc_html_e( 'Local business details', 'ostheimer-seo' ); ?></legend>
+			<p class="description">
+				<?php esc_html_e( 'Used only when “A local business” is selected. Empty optional fields are omitted from the structured data.', 'ostheimer-seo' ); ?>
+			</p>
+			<p>
+				<label for="native_seo_local_business_type"><?php esc_html_e( 'Business type', 'ostheimer-seo' ); ?></label><br>
+				<select id="native_seo_local_business_type" name="<?php echo esc_attr( $prefix . '[type]' ); ?>">
+					<?php foreach ( Options::local_business_types() as $schema_type ) : ?>
+						<option value="<?php echo esc_attr( $schema_type ); ?>" <?php selected( $type, $schema_type ); ?>><?php echo esc_html( $schema_type ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</p>
+			<p class="description">
+				<?php esc_html_e( 'Keep LocalBusiness unless a supported schema.org subtype clearly describes the business.', 'ostheimer-seo' ); ?>
+			</p>
+			<?php
+			$this->local_business_input( $prefix, $values, 'telephone', 'tel', __( 'Telephone', 'ostheimer-seo' ) );
+			$this->local_business_input( $prefix, $values, 'email', 'email', __( 'Email', 'ostheimer-seo' ) );
+			$this->local_business_input( $prefix, $values, 'street_address', 'text', __( 'Street address', 'ostheimer-seo' ) );
+			$this->local_business_input( $prefix, $values, 'address_locality', 'text', __( 'City or locality', 'ostheimer-seo' ) );
+			$this->local_business_input( $prefix, $values, 'address_region', 'text', __( 'State or region', 'ostheimer-seo' ) );
+			$this->local_business_input( $prefix, $values, 'postal_code', 'text', __( 'Postal code', 'ostheimer-seo' ) );
+			$this->local_business_input( $prefix, $values, 'address_country', 'text', __( 'Country code', 'ostheimer-seo' ), __( 'Two-letter ISO code, for example AT or DE.', 'ostheimer-seo' ) );
+			$this->local_business_input( $prefix, $values, 'area_served', 'text', __( 'Service area', 'ostheimer-seo' ), __( 'A plain-language area, for example “Gänserndorf and surroundings”.', 'ostheimer-seo' ) );
+			?>
+		</fieldset>
+		<?php
+	}
+
+	/**
+	 * Render one local-business text input.
+	 *
+	 * @param string               $prefix      Nested option name before the key.
+	 * @param array<string, mixed> $values      Stored local-business settings.
+	 * @param string               $key         Setting key and input ID suffix.
+	 * @param string               $type        HTML input type.
+	 * @param string               $label       Visible field label.
+	 * @param string               $description Optional explanatory text.
+	 */
+	private function local_business_input( string $prefix, array $values, string $key, string $type, string $label, string $description = '' ): void {
+		$value = is_string( $values[ $key ] ?? null ) ? $values[ $key ] : '';
+		?>
+		<p>
+			<label for="native_seo_local_business_<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label><br>
+			<input type="<?php echo esc_attr( $type ); ?>" class="regular-text"
+				id="native_seo_local_business_<?php echo esc_attr( $key ); ?>"
+				name="<?php echo esc_attr( $prefix . '[' . $key . ']' ); ?>"
+				value="<?php echo esc_attr( $value ); ?>">
+			<?php if ( '' !== $description ) : ?>
+				<span class="description"><?php echo esc_html( $description ); ?></span>
+			<?php endif; ?>
+		</p>
 		<?php
 	}
 
@@ -559,16 +678,21 @@ final class Settings_Page {
 				continue;
 			}
 
-			$this->template_group(
-				(string) $object->labels->name,
+			$rows = array(
 				array(
-					array(
-						'path'        => array( Templates::GROUP_POST_TYPE, $post_type ),
-						'label'       => __( 'Single item', 'ostheimer-seo' ),
-						'description' => true,
-					),
-				)
+					'path'        => array( Templates::GROUP_POST_TYPE, $post_type ),
+					'label'       => __( 'Single item', 'ostheimer-seo' ),
+					'description' => true,
+				),
 			);
+			if ( $object->has_archive ) {
+				$rows[] = array(
+					'path'        => array( Templates::CONTEXT_POST_TYPE_ARCHIVE, $post_type ),
+					'label'       => __( 'Post type archive', 'ostheimer-seo' ),
+					'description' => true,
+				);
+			}
+			$this->template_group( (string) $object->labels->name, $rows );
 		}
 
 		foreach ( Templates::taxonomies() as $taxonomy ) {
@@ -706,7 +830,7 @@ final class Settings_Page {
 					<?php
 					printf(
 						/* translators: 1: source plugin name, 2: number of posts. */
-						esc_html( _n( 'Found %1$s data on %2$s post.', 'Found %1$s data on %2$s posts.', $count, 'ostheimer-seo' ) ),
+						esc_html( _n( 'Found %1$s data on %2$s item.', 'Found %1$s data on %2$s items.', $count, 'ostheimer-seo' ) ),
 						esc_html( $importer->label() ),
 						esc_html( number_format_i18n( $count ) )
 					);
@@ -765,7 +889,7 @@ final class Settings_Page {
 		wp_admin_notice(
 			sprintf(
 				/* translators: 1: source plugin name, 2: number of posts, 3: number of values. */
-				__( 'Import from %1$s finished: %2$s posts checked, %3$s values imported.', 'ostheimer-seo' ),
+				__( 'Import from %1$s finished: %2$s items checked, %3$s values imported.', 'ostheimer-seo' ),
 				$importer->label(),
 				number_format_i18n( $posts ),
 				number_format_i18n( $values )

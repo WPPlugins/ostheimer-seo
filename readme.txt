@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, open graph, breadcrumbs
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.1.2
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ Ostheimer SEO handles the technical foundations of search visibility using WordP
 * Canonical URLs and robots directives, including archive and content-type indexing controls.
 * Open Graph and X cards, with per-post images and a fallback image.
 * WordPress core XML sitemaps with noindex exclusions and modification dates.
-* One connected JSON-LD graph: Organization or Person, WebSite, WebPage, Article and BreadcrumbList.
+* One connected JSON-LD graph: Organization, optional LocalBusiness or Person, WebSite, WebPage, Article and BreadcrumbList.
 * An accessible breadcrumbs block, the [native_seo_breadcrumbs] shortcode and a theme template function.
 * Read-only import from Yoast SEO: post metadata, supported site templates, social profiles, identity and archive settings. Source data stays intact.
 * Optional IndexNow notifications, disabled by default.
@@ -107,10 +107,17 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 
 == Screenshots ==
 
-1. Site identity, templates and indexing settings.
+1. Settings navigation for site identity, templates, output and indexing.
 2. SEO fields and search preview in the block editor.
 
 == Changelog ==
+
+= 1.2.0 =
+
+* Add an optional LocalBusiness identity with telephone, email, postal address and service area.
+* Import and edit Yoast taxonomy metadata, primary terms and post-type archive templates without modifying Yoast data.
+* Improve settings navigation and indexing controls, including persistent post-format exclusions and a direct sitemap link.
+* Avoid duplicate blog and category labels in post breadcrumbs.
 
 = 1.1.2 =
 
@@ -144,6 +151,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 * First complete technical SEO release: metadata, connected schema, core sitemap integration, editor controls, breadcrumbs, Yoast migration, optional IndexNow and German translations.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+
+Local sites can add LocalBusiness details. Sites migrated from Yoast can rerun the importer for taxonomy metadata, primary terms and archive templates; existing Ostheimer SEO values stay protected unless Overwrite is selected.
 
 = 1.1.2 =
 

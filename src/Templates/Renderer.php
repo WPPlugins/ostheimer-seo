@@ -480,7 +480,8 @@ final class Renderer {
 			return '';
 		}
 
-		$terms = get_the_terms( $post, 'category' );
+		$primary = \Native_SEO\Primary_Term::get( $post->ID, 'category' );
+		$terms   = $primary ? array( $primary ) : get_the_terms( $post, 'category' );
 
 		if ( ! is_array( $terms ) || empty( $terms ) ) {
 			return '';

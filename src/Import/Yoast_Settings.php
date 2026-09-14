@@ -36,6 +36,9 @@ final class Yoast_Settings {
 		foreach ( Templates::post_types() as $type ) {
 			$contexts[ $type ] = 'post_type.' . $type;
 		}
+		foreach ( Templates::archive_types() as $type ) {
+			$contexts[ 'ptarchive-' . $type ] = 'post_type_archive.' . $type;
+		}
 		foreach ( Templates::taxonomies() as $taxonomy ) {
 			$contexts[ 'tax-' . $taxonomy ] = 'taxonomy.' . $taxonomy;
 		}

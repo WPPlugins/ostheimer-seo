@@ -128,8 +128,8 @@ final class Import_Controller {
 	<p>
 		<?php
 		printf(
-			/* translators: 1: source plugin name, 2: posts done, 3: posts in total. */
-			esc_html__( 'Importing from %1$s: %2$s of %3$s posts done.', 'ostheimer-seo' ),
+			/* translators: 1: source plugin name, 2: items done, 3: posts in total. */
+			esc_html__( 'Importing from %1$s: %2$s of %3$s items done.', 'ostheimer-seo' ),
 			esc_html( $label ),
 			esc_html( number_format_i18n( $done ) ),
 			esc_html( number_format_i18n( $total ) )

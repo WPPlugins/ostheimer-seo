@@ -8,6 +8,7 @@
 namespace Native_SEO\Import;
 
 use Native_SEO\Meta;
+use Native_SEO\Primary_Term;
 
 /**
  * Copies per-post data from Yoast SEO's `_yoast_wpseo_*` postmeta.
@@ -47,6 +48,11 @@ final class Yoast_Importer implements Importer {
 	 * {@inheritDoc}
 	 */
 	public function count(): int {
+		return $this->post_count() + count( Yoast_Terms::records() );
+	}
+
+	/** Number of source posts, before the term phase. */
+	private function post_count(): int {
 		global $wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off admin query; WordPress has no API for "posts with any meta key of this prefix".
@@ -62,7 +68,7 @@ final class Yoast_Importer implements Importer {
 
 	/** Whether the source has site settings, even without per-post overrides. */
 	public function has_site_settings(): bool {
-		foreach ( array( 'wpseo_titles', 'wpseo_social' ) as $option ) {
+		foreach ( array( 'wpseo_titles', 'wpseo_social', 'wpseo_taxonomy_meta' ) as $option ) {
 			$value = get_option( $option, array() );
 			if ( is_array( $value ) && ! empty( $value ) ) {
 				return true;
@@ -84,10 +90,6 @@ final class Yoast_Importer implements Importer {
 		}
 		$post_ids = $this->post_ids( $offset, $limit );
 
-		if ( empty( $post_ids ) ) {
-			return new Batch_Result( 0, 0, true );
-		}
-
 		update_meta_cache( 'post', $post_ids );
 
 		$values = 0;
@@ -95,7 +97,16 @@ final class Yoast_Importer implements Importer {
 			$values += $this->import_post( $post_id, $overwrite );
 		}
 
-		return new Batch_Result( count( $post_ids ), $values, count( $post_ids ) < $limit );
+		$handled = count( $post_ids );
+		if ( $handled < $limit ) {
+			$records = array_slice( Yoast_Terms::records(), max( 0, $offset - $this->post_count() ), $limit - $handled );
+			foreach ( $records as $record ) {
+				$values += Yoast_Terms::import( $record, $overwrite );
+				++$handled;
+			}
+		}
+
+		return new Batch_Result( $handled, $values, $handled < $limit );
 	}
 
 	/**
@@ -124,6 +135,20 @@ final class Yoast_Importer implements Importer {
 			$written += $this->write( $post_id, Meta::OG_IMAGE_ID, $image_id, $overwrite );
 		} elseif ( '' !== $image_url ) {
 			$written += $this->write( $post_id, Meta::OG_IMAGE_URL, $image_url, $overwrite );
+		}
+
+		foreach ( get_object_taxonomies( get_post_type( $post_id ), 'objects' ) as $taxonomy ) {
+			if ( ! $taxonomy->public || ! $taxonomy->hierarchical ) {
+				continue;
+			}
+			$id  = (int) $this->source( $post_id, 'primary_' . $taxonomy->name );
+			$key = Primary_Term::key( $taxonomy->name );
+			// Keep stale source choices too. Primary_Term::get() validates assignment
+			// before a saved value can affect breadcrumbs, titles or permalinks.
+			if ( $id > 0 && ( $overwrite || ! get_post_meta( $post_id, $key, true ) ) ) {
+				update_post_meta( $post_id, $key, $id );
+				$written += (int) get_post_meta( $post_id, $key, true ) === $id ? 1 : 0;
+			}
 		}
 
 		return $written;
