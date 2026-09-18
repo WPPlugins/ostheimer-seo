@@ -50,6 +50,7 @@ final class Plugin {
 		if ( '' === self::conflicting_plugin() ) {
 			add_filter( 'post_link_category', array( Primary_Term::class, 'permalink_category' ), 10, 3 );
 			( new Compatibility\AdSimple_Magazine() )->register();
+			( new Compatibility\Legacy_Sitemaps() )->register();
 			( new IndexNow() )->register();
 			( new Head() )->register();
 			( new Json_Ld() )->register();

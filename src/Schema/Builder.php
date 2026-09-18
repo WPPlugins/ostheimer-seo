@@ -125,7 +125,7 @@ final class Builder {
 	}
 
 	/**
-	 * Non-empty LocalBusiness contact, address and service-area properties.
+	 * Non-empty LocalBusiness contact, address, service-area and opening-hours properties.
 	 *
 	 * @param array<string, mixed> $settings Sanitized local-business settings.
 	 * @return array<string, mixed>
@@ -157,6 +157,11 @@ final class Builder {
 
 		if ( is_string( $settings['area_served'] ?? null ) && '' !== $settings['area_served'] ) {
 			$properties['areaServed'] = $settings['area_served'];
+		}
+
+		$hours = Opening_Hours::specification( $settings['opening_hours'] ?? null );
+		if ( ! empty( $hours ) ) {
+			$properties['openingHoursSpecification'] = $hours;
 		}
 
 		return $properties;

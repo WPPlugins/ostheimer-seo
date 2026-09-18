@@ -50,20 +50,21 @@ final class Options {
 	 */
 	public static function defaults(): array {
 		return array(
-			'entity_type'        => self::ENTITY_ORGANIZATION,
-			'entity_name'        => '',
-			'local_business'     => self::local_business_defaults(),
-			'same_as'            => array(),
-			'schema_enabled'     => true,
-			'separator'          => Templates::DEFAULT_SEPARATOR,
-			'templates'          => Templates::defaults(),
-			'og_fallback_image'  => 0,
-			'schema_logo'        => 0,
-			'robots'             => self::robots_defaults(),
-			'noindex_post_types' => array(),
-			'noindex_taxonomies' => array(),
-			'indexnow_enabled'   => false,
-			'indexnow_key'       => '',
+			'entity_type'              => self::ENTITY_ORGANIZATION,
+			'entity_name'              => '',
+			'local_business'           => self::local_business_defaults(),
+			'same_as'                  => array(),
+			'schema_enabled'           => true,
+			'separator'                => Templates::DEFAULT_SEPARATOR,
+			'templates'                => Templates::defaults(),
+			'og_fallback_image'        => 0,
+			'schema_logo'              => 0,
+			'robots'                   => self::robots_defaults(),
+			'noindex_post_types'       => array(),
+			'noindex_taxonomies'       => array(),
+			'indexnow_enabled'         => false,
+			'indexnow_key'             => '',
+			'legacy_sitemap_redirects' => false, // Off until the Yoast SEO import turns it on (ADR 0024).
 		);
 	}
 
@@ -109,9 +110,25 @@ final class Options {
 	}
 
 	/**
+	 * The days of the week in schema.org's `DayOfWeek` spelling, Monday first.
+	 *
+	 * The lower-cased name is the storage key under `opening_hours`; the
+	 * spelling as it stands is the `dayOfWeek` value in the graph.
+	 *
+	 * @return string[]
+	 */
+	public static function weekdays(): array {
+		return array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' );
+	}
+
+	/**
 	 * Empty local-business details for non-local sites and partial forms.
 	 *
-	 * @return array<string, string>
+	 * `opening_hours` holds one list per weekday of up to two
+	 * `array( 'opens' => 'HH:MM', 'closes' => 'HH:MM' )` windows; an empty
+	 * list means closed that day.
+	 *
+	 * @return array<string, mixed>
 	 */
 	private static function local_business_defaults(): array {
 		return array(
@@ -124,7 +141,17 @@ final class Options {
 			'postal_code'      => '',
 			'address_country'  => '',
 			'area_served'      => '',
+			'opening_hours'    => self::opening_hours_defaults(),
 		);
+	}
+
+	/**
+	 * Every weekday closed.
+	 *
+	 * @return array<string, array<int, array{opens: string, closes: string}>>
+	 */
+	private static function opening_hours_defaults(): array {
+		return array_fill_keys( array_map( 'strtolower', self::weekdays() ), array() );
 	}
 
 	/**
@@ -246,6 +273,8 @@ final class Options {
 		$clean['schema_logo']       = self::sanitize_image_id( $input['schema_logo'] ?? self::get( 'schema_logo' ) );
 		$clean['og_fallback_image'] = self::sanitize_image_id( $input['og_fallback_image'] ?? 0 );
 
+		$clean['legacy_sitemap_redirects'] = ! empty( $input['legacy_sitemap_redirects'] );
+
 		return $clean;
 	}
 
@@ -253,7 +282,7 @@ final class Options {
 	 * Keep only supported LocalBusiness details and schema types.
 	 *
 	 * @param mixed $input Raw local-business field group.
-	 * @return array<string, string>
+	 * @return array<string, mixed>
 	 */
 	private static function sanitize_local_business( mixed $input ): array {
 		$input = is_array( $input ) ? $input : array();
@@ -275,7 +304,79 @@ final class Options {
 			$clean['address_country'] = $country;
 		}
 
+		$clean['opening_hours'] = self::sanitize_opening_hours( $input['opening_hours'] ?? array() );
+
 		return $clean;
+	}
+
+	/**
+	 * Keep up to two valid time windows per weekday, ordered by opening time.
+	 *
+	 * A window is kept only when both times are `HH:MM` on a 24-hour clock and
+	 * the closing time is later than the opening time; a half-filled row is a
+	 * closed slot, not an error. Windows that overlap an earlier one are
+	 * dropped, so the stored day is always a sorted, non-overlapping list.
+	 *
+	 * @param mixed $input Raw `opening_hours` array from the form.
+	 * @return array<string, array<int, array{opens: string, closes: string}>>
+	 */
+	private static function sanitize_opening_hours( mixed $input ): array {
+		$input = is_array( $input ) ? $input : array();
+		$clean = self::opening_hours_defaults();
+
+		foreach ( array_keys( $clean ) as $day ) {
+			$rows    = is_array( $input[ $day ] ?? null ) ? array_slice( array_values( $input[ $day ] ), 0, 2 ) : array();
+			$windows = array();
+
+			foreach ( $rows as $row ) {
+				if ( ! is_array( $row ) ) {
+					continue;
+				}
+				$opens  = self::sanitize_time( $row['opens'] ?? null );
+				$closes = self::sanitize_time( $row['closes'] ?? null );
+				if ( '' === $opens || '' === $closes || $opens >= $closes ) {
+					continue;
+				}
+				$windows[] = array(
+					'opens'  => $opens,
+					'closes' => $closes,
+				);
+			}
+
+			usort( $windows, static fn( array $a, array $b ): int => strcmp( $a['opens'], $b['opens'] ) );
+
+			$kept = array();
+			foreach ( $windows as $window ) {
+				$previous = end( $kept );
+				if ( false !== $previous && $window['opens'] < $previous['closes'] ) {
+					continue;
+				}
+				$kept[] = $window;
+			}
+
+			$clean[ $day ] = $kept;
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * A time of day as `HH:MM`, or empty when the value is not one.
+	 *
+	 * Browsers send `HH:MM` from a time input; a hand-typed `8:00` or a value
+	 * with seconds (`08:00:00`, which some browsers send when the step allows
+	 * it) is normalised rather than rejected.
+	 *
+	 * @param mixed $value Raw time.
+	 */
+	private static function sanitize_time( mixed $value ): string {
+		$value = is_scalar( $value ) ? trim( (string) $value ) : '';
+
+		if ( ! preg_match( '/^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/', $value, $match ) ) {
+			return '';
+		}
+
+		return sprintf( '%02d:%s', (int) $match[1], $match[2] );
 	}
 
 	/**

@@ -7,6 +7,7 @@
 
 namespace Native_SEO\Import;
 
+use Native_SEO\Compatibility\Legacy_Sitemaps;
 use Native_SEO\Meta;
 use Native_SEO\Primary_Term;
 
@@ -87,6 +88,9 @@ final class Yoast_Importer implements Importer {
 	public function run( int $offset, int $limit, bool $overwrite ): Batch_Result {
 		if ( 0 === $offset ) {
 			Yoast_Settings::run( $overwrite );
+			// The old sitemap URLs stay in search consoles for months; from
+			// now on they redirect to the core index (ADR 0024).
+			Legacy_Sitemaps::enable();
 		}
 		$post_ids = $this->post_ids( $offset, $limit );
 

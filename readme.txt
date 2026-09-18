@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, open graph, breadcrumbs
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.2.1
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ Ostheimer SEO handles the technical foundations of search visibility using WordP
 * Canonical URLs and robots directives, including archive and content-type indexing controls.
 * Open Graph and X cards, with per-post images and a fallback image.
 * WordPress core XML sitemaps with noindex exclusions and modification dates.
-* One connected JSON-LD graph: Organization, optional LocalBusiness or Person, WebSite, WebPage, Article and BreadcrumbList.
+* One connected JSON-LD graph: Organization, optional LocalBusiness (with contact, address, service area and opening hours) or Person, WebSite, WebPage, Article and BreadcrumbList.
 * An accessible breadcrumbs block, the [native_seo_breadcrumbs] shortcode and a theme template function.
 * Read-only import from Yoast SEO: post metadata, supported site templates, social profiles, identity and archive settings. Source data stays intact.
 * Optional IndexNow notifications, disabled by default.
@@ -112,6 +112,12 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 
 == Changelog ==
 
+= 1.3.0 =
+
+* Add opening hours to the LocalBusiness identity: up to two time windows per weekday, emitted as openingHoursSpecification on the existing organization node.
+* Redirect the sitemap URLs a site had under Yoast SEO (sitemap_index.xml and the per-type sitemaps) permanently to wp-sitemap.xml instead of answering 404. The Yoast import turns this on; sites migrated earlier enable it once under Indexing.
+* Add a native_seo_legacy_sitemap_redirect filter to change or veto that redirect target.
+
 = 1.2.1 =
 
 * Fix static front pages so their individual social image takes precedence over the global fallback while their Open Graph type remains website.
@@ -155,6 +161,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 * First complete technical SEO release: metadata, connected schema, core sitemap integration, editor controls, breadcrumbs, Yoast migration, optional IndexNow and German translations.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+
+Sites migrated from Yoast SEO before this version: tick "Redirect the old Yoast SEO sitemap URLs to the WordPress sitemap" under Indexing once, so search consoles that still request sitemap_index.xml get a permanent redirect. Local businesses can now enter opening hours.
 
 = 1.2.1 =
 

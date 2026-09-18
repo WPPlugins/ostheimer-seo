@@ -258,6 +258,14 @@ final class Settings_Page {
 			self::SLUG,
 			'native_seo_indexing'
 		);
+
+		add_settings_field(
+			'legacy_sitemap_redirects',
+			__( 'Yoast SEO sitemap URLs', 'ostheimer-seo' ),
+			array( $this, 'field_legacy_sitemap_redirects' ),
+			self::SLUG,
+			'native_seo_indexing'
+		);
 	}
 
 	/**
@@ -401,8 +409,78 @@ final class Settings_Page {
 			$this->local_business_input( $prefix, $values, 'postal_code', 'text', __( 'Postal code', 'ostheimer-seo' ) );
 			$this->local_business_input( $prefix, $values, 'address_country', 'text', __( 'Country code', 'ostheimer-seo' ), __( 'Two-letter ISO code, for example AT or DE.', 'ostheimer-seo' ) );
 			$this->local_business_input( $prefix, $values, 'area_served', 'text', __( 'Service area', 'ostheimer-seo' ), __( 'A plain-language area, for example “Gänserndorf and surroundings”.', 'ostheimer-seo' ) );
+			$this->opening_hours_table( $prefix . '[opening_hours]', is_array( $values['opening_hours'] ?? null ) ? $values['opening_hours'] : array() );
 			?>
 		</fieldset>
+		<?php
+	}
+
+	/**
+	 * Weekday labels in schema.org order, Monday first.
+	 *
+	 * @return array<string, string> Storage key => translated label.
+	 */
+	private function weekday_labels(): array {
+		return array(
+			'monday'    => __( 'Monday', 'ostheimer-seo' ),
+			'tuesday'   => __( 'Tuesday', 'ostheimer-seo' ),
+			'wednesday' => __( 'Wednesday', 'ostheimer-seo' ),
+			'thursday'  => __( 'Thursday', 'ostheimer-seo' ),
+			'friday'    => __( 'Friday', 'ostheimer-seo' ),
+			'saturday'  => __( 'Saturday', 'ostheimer-seo' ),
+			'sunday'    => __( 'Sunday', 'ostheimer-seo' ),
+		);
+	}
+
+	/**
+	 * Opening hours: one row per weekday with two optional time windows.
+	 *
+	 * @param string               $prefix Nested option name of the `opening_hours` group.
+	 * @param array<string, mixed> $hours  Stored windows keyed by weekday.
+	 */
+	private function opening_hours_table( string $prefix, array $hours ): void {
+		?>
+		<p><strong><?php esc_html_e( 'Opening hours', 'ostheimer-seo' ); ?></strong></p>
+		<p class="description">
+			<?php esc_html_e( 'Up to two time windows per day, for example 08:00–12:00 and 13:30–16:30. Leave a day empty when the business is closed.', 'ostheimer-seo' ); ?>
+		</p>
+		<table class="native-seo-opening-hours">
+			<thead>
+				<tr>
+					<th scope="col"><?php esc_html_e( 'Day', 'ostheimer-seo' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Opens', 'ostheimer-seo' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Closes', 'ostheimer-seo' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Opens', 'ostheimer-seo' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Closes', 'ostheimer-seo' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php foreach ( $this->weekday_labels() as $day => $label ) : ?>
+					<?php $windows = is_array( $hours[ $day ] ?? null ) ? array_values( $hours[ $day ] ) : array(); ?>
+					<tr>
+						<th scope="row"><?php echo esc_html( $label ); ?></th>
+						<?php for ( $slot = 0; $slot < 2; $slot++ ) : ?>
+							<?php foreach ( array( 'opens', 'closes' ) as $bound ) : ?>
+								<?php
+								$value = is_string( $windows[ $slot ][ $bound ] ?? null ) ? $windows[ $slot ][ $bound ] : '';
+								$id    = 'native_seo_opening_hours_' . $day . '_' . $slot . '_' . $bound;
+								$name  = $prefix . '[' . $day . '][' . $slot . '][' . $bound . ']';
+								/* translators: 1: weekday, 2: window number (1 or 2), 3: "opens" or "closes". */
+								$aria = sprintf( __( '%1$s, window %2$d, %3$s', 'ostheimer-seo' ), $label, $slot + 1, 'opens' === $bound ? __( 'opens', 'ostheimer-seo' ) : __( 'closes', 'ostheimer-seo' ) );
+								?>
+								<td>
+									<input type="time" step="60"
+										id="<?php echo esc_attr( $id ); ?>"
+										name="<?php echo esc_attr( $name ); ?>"
+										value="<?php echo esc_attr( $value ); ?>"
+										aria-label="<?php echo esc_attr( $aria ); ?>">
+								</td>
+							<?php endforeach; ?>
+						<?php endfor; ?>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
 		<?php
 	}
 
@@ -603,6 +681,25 @@ final class Settings_Page {
 			__( 'Hide the "not found" page from search results', 'ostheimer-seo' ),
 			__( 'A 404 already answers with an HTTP error; the tag says the same thing to a crawler that ignores the status code.', 'ostheimer-seo' )
 		);
+	}
+
+	/**
+	 * Redirect toggle for the sitemap URLs a site had under Yoast SEO. Off
+	 * until the Yoast import turns it on; has no effect while another SEO
+	 * plugin is active (ADR 0024).
+	 */
+	public function field_legacy_sitemap_redirects(): void {
+		?>
+		<label>
+			<input type="checkbox" value="1"
+				name="<?php echo esc_attr( Options::OPTION_NAME . '[legacy_sitemap_redirects]' ); ?>"
+				<?php checked( (bool) Options::get( 'legacy_sitemap_redirects' ) ); ?>>
+			<?php esc_html_e( 'Redirect the old Yoast SEO sitemap URLs to the WordPress sitemap', 'ostheimer-seo' ); ?>
+		</label>
+		<p class="description">
+			<?php esc_html_e( 'Search engines keep requesting sitemap_index.xml and the per-type sitemaps long after a migration. With this on, each of them answers with a permanent redirect to wp-sitemap.xml instead of an error. The Yoast SEO import turns it on; it has no effect while Yoast SEO is active.', 'ostheimer-seo' ); ?>
+		</p>
+		<?php
 	}
 
 	/**
