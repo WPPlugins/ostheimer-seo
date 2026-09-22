@@ -21,13 +21,13 @@
 			if(busy) return;
 			var overwrite = !automatic && replace;
 			if(!overwrite && record.meta._native_seo_title && record.meta._native_seo_description) {setMessage(__('Both fields already have text. Enable replacement to regenerate them.','ostheimer-seo'));return;}
-			var before = record.meta, postId = record.id;setBusy(true);setMessage(__('Writing SEO text…','ostheimer-seo'));
+			var before = record.meta, postId = record.id;setBusy(true);setMessage(__('Drafting title and description…','ostheimer-seo'));
 			var input = data(); delete input.excerpt;
 			wp.apiFetch({path:'/native-seo/v1/generate',method:'POST',data:input}).then(function(result){
 				var currentEditor = wp.data.select('core/editor');if(currentEditor.getCurrentPostId() !== postId) return;
 				var current = currentEditor.getEditedPostAttribute('meta') || {}, updates = {};
 				['title','description'].forEach(function(field){var key = '_native_seo_'+field;if((overwrite || !before[key]) && (current[key] || '') === (before[key] || '')) updates[key] = result[field];});
-				edit({meta:updates});setMessage(__('SEO text is ready. Review it, then save the post.','ostheimer-seo'));
+				edit({meta:updates});setMessage(__('Title and description suggestions are ready. Review them, then save the post.','ostheimer-seo'));
 			}).catch(function(error){setMessage(error.message);}).finally(function(){setBusy(false);});
 		}
 		wp.element.useEffect(function(){if(!attempted.current && config.ai && config.automatic && record.id && record.content.length >= 80 && (!record.meta._native_seo_title || !record.meta._native_seo_description)) {attempted.current = true;generate(true);}},[record.id,record.content]);
@@ -35,8 +35,8 @@
 		var fields = [el('p',{key:'help',className:'native-seo-help'},__('Ready automatically: your page title, content summary and featured image are used unless you customise them below.','ostheimer-seo'))];
 		if(preview) fields.push(el('div',{key:'preview',className:'native-seo-search','aria-live':'polite'},el('small',null,__('Search preview','ostheimer-seo')),el('div',{className:'native-seo-search-url'},preview.url),el('div',{className:'native-seo-search-title'},preview.title),el('div',{className:'native-seo-search-description'},preview.description)));
 		fields.push(el('p',{key:'approx',className:'native-seo-help'},__('Approximate preview. Search engines may shorten or rewrite this text.','ostheimer-seo')));
-		if(config.ai) fields.push(el('div',{key:'ai',className:'native-seo-ai-actions'},el(wp.components.Button,{variant:'secondary',disabled:busy,onClick:function(){generate(false);}},__('Generate SEO text with AI','ostheimer-seo')),el(wp.components.CheckboxControl,{label:__('Replace existing SEO text','ostheimer-seo'),checked:replace,onChange:setReplace}),el('small',null,__('Uses OpenRouter credit. Review the result and save the post to apply it.','ostheimer-seo'))));
-		else if(config.settings) fields.push(el('a',{key:'connect',href:config.settings},__('Connect AI to write titles and descriptions for you','ostheimer-seo')));
+		if(config.ai) fields.push(el('div',{key:'ai',className:'native-seo-ai-actions'},el(wp.components.Button,{variant:'secondary',disabled:busy,onClick:function(){generate(false);}},__('Suggest title and description','ostheimer-seo')),el(wp.components.CheckboxControl,{label:__('Replace existing SEO text','ostheimer-seo'),checked:replace,onChange:setReplace}),el('small',null,__('AI uses this article to suggest an SEO title and meta description. Uses OpenRouter credit. Review the suggestions, then save the post.','ostheimer-seo'))));
+		else if(config.settings) fields.push(el('a',{key:'connect',href:config.settings},__('Set up AI suggestions for titles and descriptions','ostheimer-seo')));
 		fields.push(el('p',{key:'status',role:'status'},message));
 		fields.push(el(wp.components.TextControl,{key:'title',label:__('SEO title','ostheimer-seo'),value:record.meta._native_seo_title || '',placeholder:preview ? preview.title : '',help:__('Leave empty to use the automatic text shown above. Enter text only to customise it.','ostheimer-seo'),onChange:function(v){set('_native_seo_title',v);}}));
 		fields.push(el(wp.components.TextareaControl,{key:'description',label:__('Meta description','ostheimer-seo'),value:record.meta._native_seo_description || '',placeholder:preview ? preview.description : '',help:__('Leave empty to use the automatic text shown above. Enter text only to customise it.','ostheimer-seo'),onChange:function(v){set('_native_seo_description',v);}}));

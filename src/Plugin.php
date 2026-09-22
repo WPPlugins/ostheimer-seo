@@ -45,6 +45,7 @@ final class Plugin {
 		( new Admin\Editor() )->register();
 		( new Admin\Template_Preview() )->register();
 		( new AI\Generator() )->register();
+		( new AI\Models() )->register();
 		( new Indexing_Policy() )->register();
 
 		if ( '' === self::conflicting_plugin() ) {

@@ -31,7 +31,10 @@ final class AI_Settings {
 			}
 			$settings['secret'] = $secret;
 		}
-		$settings['model']     = isset( $_POST['native_seo_ai_model'] ) && is_string( $_POST['native_seo_ai_model'] ) ? substr( sanitize_text_field( wp_unslash( $_POST['native_seo_ai_model'] ) ), 0, 200 ) : '';
+		$settings['model'] = isset( $_POST['native_seo_ai_model'] ) && is_string( $_POST['native_seo_ai_model'] ) ? substr( sanitize_text_field( wp_unslash( $_POST['native_seo_ai_model'] ) ), 0, 200 ) : '';
+		if ( ( '' !== $settings['model'] || isset( $_POST['native_seo_ai_enabled'] ) ) && ! \Native_SEO\AI\Models::valid_id( $settings['model'] ) ) {
+			wp_die( esc_html__( 'Enter a valid OpenRouter model ID.', 'ostheimer-seo' ), '', array( 'response' => 400 ) );
+		}
 		$settings['enabled']   = isset( $_POST['native_seo_ai_enabled'] );
 		$settings['automatic'] = $settings['enabled'] && isset( $_POST['native_seo_ai_automatic'] );
 		update_option( Generator::OPTION, $settings, false );
@@ -44,7 +47,16 @@ final class AI_Settings {
 		?>
 		<section id="native-seo-ai" tabindex="-1">
 		<h2><?php esc_html_e( 'AI assistance', 'ostheimer-seo' ); ?></h2>
-		<p><?php esc_html_e( 'Generate titles and descriptions from your content with your own OpenRouter key. Ordinary SEO templates work without AI or an account.', 'ostheimer-seo' ); ?></p>
+		<h3><?php esc_html_e( 'Draft SEO titles and descriptions', 'ostheimer-seo' ); ?></h3>
+		<p><?php esc_html_e( 'Turn a post or page into a suggested SEO title and meta description in the language of your content. Use this when you want to rewrite the automatic search preview or fill missing SEO text.', 'ostheimer-seo' ); ?></p>
+		<ol class="native-seo-ai-steps">
+			<li><?php esc_html_e( 'Connect OpenRouter below and choose a model.', 'ostheimer-seo' ); ?></li>
+			<li><?php esc_html_e( 'Open a post or page. In the Ostheimer SEO panel, click “Suggest title and description”.', 'ostheimer-seo' ); ?></li>
+			<li><?php esc_html_e( 'Review both suggestions, edit them if needed, then save or update the post to use them.', 'ostheimer-seo' ); ?></li>
+		</ol>
+		<p><?php esc_html_e( 'AI drafts only these two SEO fields. It does not write the article, research keywords or guarantee rankings. Search engines may show different text. Ordinary SEO templates work without AI.', 'ostheimer-seo' ); ?></p>
+		<h3><?php esc_html_e( 'Connect your account', 'ostheimer-seo' ); ?></h3>
+		<p><?php esc_html_e( 'OpenRouter gives you access to models from different providers through one account. You need an OpenRouter API key and sufficient credit; a ChatGPT subscription does not cover this usage.', 'ostheimer-seo' ); ?></p>
 		<p><strong><?php echo Generator::ready() ? esc_html__( 'Configured. The next generation will test the connection.', 'ostheimer-seo' ) : esc_html__( 'AI is not connected.', 'ostheimer-seo' ); ?></strong></p>
 		<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
 			<?php wp_nonce_field( 'native_seo_ai_save' ); ?>
@@ -57,22 +69,25 @@ final class AI_Settings {
 				?>
 				<p><label><input type="checkbox" name="native_seo_ai_remove" value="1"> <?php esc_html_e( 'Remove stored API key', 'ostheimer-seo' ); ?></label></p><?php endif; ?>
 			<p><a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Create an OpenRouter key', 'ostheimer-seo' ); ?></a></p>
-			<p><label for="native-seo-ai-model"><strong><?php esc_html_e( 'AI model', 'ostheimer-seo' ); ?></strong></label><br>
-			<select id="native-seo-ai-model" name="native_seo_ai_model">
-			<?php
-			$models = array(
-				'openai/gpt-4.1-mini' => 'GPT-4.1 Mini',
-				'openai/gpt-4o-mini'  => 'GPT-4o Mini',
-			);
-			if ( ! isset( $models[ $settings['model'] ] ) && '' !== $settings['model'] ) {
-				$models[ $settings['model'] ] = $settings['model']; } foreach ( $models as $id => $label ) :
-				?>
-			<option value="<?php echo esc_attr( $id ); ?>" <?php selected( $settings['model'], $id ); ?>><?php echo esc_html( $label ); ?></option>
-				<?php endforeach; ?></select></p>
-			<p class="description"><?php esc_html_e( 'Choose a text model with JSON output support. Usage is billed by OpenRouter; set a spending limit on your key there.', 'ostheimer-seo' ); ?> <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Browse models and prices', 'ostheimer-seo' ); ?></a></p>
-			<p><label><input type="checkbox" name="native_seo_ai_enabled" value="1" <?php checked( $settings['enabled'] ); ?>> <?php esc_html_e( 'Enable AI: allow article titles and text, including drafts, to be sent to OpenRouter and its selected model provider for generation.', 'ostheimer-seo' ); ?></label></p>
+			<h3><?php esc_html_e( 'Choose a model', 'ostheimer-seo' ); ?></h3>
+			<p><?php esc_html_e( 'Load the current catalogue, then search by model or provider. The list includes text models that support the required response format, with newer models first. Compare prices and try a lower-cost model for these short drafts.', 'ostheimer-seo' ); ?></p>
+			<p><button type="button" class="button" id="native-seo-ai-load-models" aria-describedby="native-seo-ai-catalogue-consent"><?php esc_html_e( 'Load current models from OpenRouter', 'ostheimer-seo' ); ?></button></p>
+			<p id="native-seo-ai-catalogue-consent" class="description"><?php esc_html_e( 'Clicking this button contacts OpenRouter from your server to fetch its public catalogue. No API key or article content is sent. It does not enable AI writing.', 'ostheimer-seo' ); ?></p>
+			<p id="native-seo-ai-model-status" role="status"></p>
+			<div id="native-seo-ai-catalogue" hidden>
+				<p><label for="native-seo-ai-search"><?php esc_html_e( 'Search models or providers', 'ostheimer-seo' ); ?></label><br><input type="search" id="native-seo-ai-search" class="regular-text" autocomplete="off"></p>
+				<p><label for="native-seo-ai-model-list"><?php esc_html_e( 'Available models', 'ostheimer-seo' ); ?></label><br><select id="native-seo-ai-model-list" size="7" aria-describedby="native-seo-ai-model-price"></select></p>
+			</div>
+			<p><label for="native-seo-ai-model"><strong><?php esc_html_e( 'Selected model (OpenRouter ID)', 'ostheimer-seo' ); ?></strong></label><br>
+			<input type="text" class="regular-text" id="native-seo-ai-model" name="native_seo_ai_model" maxlength="200" value="<?php echo esc_attr( $settings['model'] ); ?>" aria-describedby="native-seo-ai-model-help native-seo-ai-model-price"></p>
+			<p id="native-seo-ai-model-help" class="description"><?php esc_html_e( 'Select from the loaded list or paste a model ID from OpenRouter. Your saved model stays selected until you change it. Availability depends on your OpenRouter account and provider settings.', 'ostheimer-seo' ); ?></p>
+			<p id="native-seo-ai-model-price" class="description" aria-live="polite"></p>
+			<p class="description"><?php esc_html_e( 'Prices are in USD per million tokens (pieces of text), not per suggestion. Actual cost depends on the amount of text and any model reasoning. OpenRouter bills usage separately; set a spending limit on your key.', 'ostheimer-seo' ); ?> <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Browse models and prices', 'ostheimer-seo' ); ?></a></p>
+			<h3><?php esc_html_e( 'Control when content is sent', 'ostheimer-seo' ); ?></h3>
+			<p><label><input type="checkbox" name="native_seo_ai_enabled" value="1" <?php checked( $settings['enabled'] ); ?>> <?php esc_html_e( 'Enable AI suggestions: allow the title and up to 16,000 characters of article text, including unsaved drafts, to be sent to OpenRouter and the selected model provider. Password-protected posts are excluded.', 'ostheimer-seo' ); ?></label></p>
 			<p><a href="https://openrouter.ai/privacy"><?php esc_html_e( 'OpenRouter privacy policy', 'ostheimer-seo' ); ?></a> · <a href="https://openrouter.ai/terms"><?php esc_html_e( 'OpenRouter terms', 'ostheimer-seo' ); ?></a></p>
-			<p><label><input type="checkbox" name="native_seo_ai_automatic" value="1" <?php checked( $settings['automatic'] ); ?>> <?php esc_html_e( 'Automatically fill missing SEO text when the editor opens. Uses API credit. Existing text is preserved; save the post to publish the generated text.', 'ostheimer-seo' ); ?></label></p>
+			<p><label><input type="checkbox" name="native_seo_ai_automatic" value="1" <?php checked( $settings['automatic'] ); ?>> <?php esc_html_e( 'Also suggest missing SEO text automatically in the editor (optional). Runs once per editor session when enough content is available and uses OpenRouter credit. Existing text is preserved; review and save the post to apply suggestions.', 'ostheimer-seo' ); ?></label></p>
+			<p class="description"><?php esc_html_e( 'Leave automatic suggestions off to send content only when you click “Suggest title and description”.', 'ostheimer-seo' ); ?></p>
 			<?php submit_button( __( 'Save AI settings', 'ostheimer-seo' ), 'secondary', 'submit', false ); ?>
 		</form></section>
 		<?php

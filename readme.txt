@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, open graph, breadcrumbs
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,7 +25,7 @@ Ostheimer SEO handles the technical foundations of search visibility using WordP
 * An accessible breadcrumbs block, the [native_seo_breadcrumbs] shortcode and a theme template function.
 * Read-only import from Yoast SEO: post metadata, supported site templates, social profiles, identity and archive settings. Source data stays intact.
 * Optional IndexNow notifications, disabled by default.
-* Optional OpenRouter AI titles and descriptions with your own key, encrypted server-side storage, and an opt-in editor autofill mode.
+* Optional AI drafts for SEO titles and meta descriptions: connect your OpenRouter key, choose a model, then review suggestions in the post or page editor before saving. Automatic suggestions are a separate opt-in.
 * Live template examples and editor previews, native image selection and explained advanced controls.
 * Translation-ready PHP and JavaScript with WordPress.org language-pack support.
 
@@ -43,7 +43,7 @@ Ostheimer SEO pauses its frontend metadata output when Yoast SEO, Rank Math, All
 
 **For developers**
 
-Plugin information: https://ostheimer.at/tools
+Plugin information: https://www.ostheimer.at/leistungen/wordpress-plugins
 
 All runtime PHP and JavaScript source is included in the plugin download.
 
@@ -60,6 +60,8 @@ IndexNow is disabled by default. Enabling it in Ostheimer SEO sends published or
 * Microsoft privacy statement: https://privacy.microsoft.com/privacystatement
 
 OpenRouter AI writing is disabled by default. Enabling it in Ostheimer SEO → AI assistance allows article titles and up to 16,000 characters of plain article text, including drafts, to be sent to https://openrouter.ai/api/v1/chat/completions and the selected model provider. Password-protected posts are excluded. Requests happen when an editor clicks Generate, or when the explicitly enabled autofill mode finds missing SEO text in an open editor. Generated text is a draft until the post is saved. Existing custom SEO text is preserved unless the editor explicitly selects replacement. Provider usage costs are billed by OpenRouter. No key is included with this plugin and no credit is sold by Ostheimer SEO.
+
+Administrators can explicitly click “Load current models from OpenRouter” to fetch the public catalogue from https://openrouter.ai/api/v1/models. This sends no API key or article content and does not enable AI writing. The searchable list shows text models advertising JSON response-format support and input/output prices in USD per million tokens. The catalogue is not loaded in the background or stored. Account/provider restrictions can still affect availability. Existing selections are preserved, and model IDs can also be entered manually.
 
 The API key is encrypted with the site's WordPress authentication salt in a non-autoloaded option, never returned to the browser. Changing that salt requires reconnecting the key. Server administrators can instead define NATIVE_SEO_OPENROUTER_KEY in wp-config.php. A separate short-lived database lock limits generation to one request per editor per minute; it is reclaimed on demand and removed on uninstall. There are no scheduled AI jobs.
 
@@ -112,6 +114,13 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 
 == Changelog ==
 
+= 1.4.0 =
+
+* Make the AI settings and editor explanations easier to understand, with clear steps for setting up and using AI suggestions.
+* Choose an AI model from the current OpenRouter catalogue, complete with prices, loaded only when an administrator clicks to fetch it — no key or article content is sent.
+* Raise the AI response limit so modern models have enough room to answer.
+* Point the plugin information links to the new overview page on ostheimer.at.
+
 = 1.3.0 =
 
 * Add opening hours to the LocalBusiness identity: up to two time windows per weekday, emitted as openingHoursSpecification on the existing organization node.
@@ -161,6 +170,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 * First complete technical SEO release: metadata, connected schema, core sitemap integration, editor controls, breadcrumbs, Yoast migration, optional IndexNow and German translations.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+
+AI suggestions can use more OpenRouter credit per request: the maximum response length rose from 400 to 2,048 tokens to support modern models.
 
 = 1.3.0 =
 

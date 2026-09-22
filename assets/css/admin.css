@@ -2,3 +2,4 @@
 .native-seo-image-preview[hidden]{display:none}.native-seo-template-preview:has(+.native-seo-tokens){color:#3c4043}
 .native-seo-settings-section:target,#native-seo-ai:target,#native-seo-import:target{outline:2px solid #2271b1;outline-offset:4px}
 .native-seo-opening-hours{border-collapse:collapse;margin:6px 0 12px}.native-seo-opening-hours th,.native-seo-opening-hours td{padding:3px 10px 3px 0;text-align:left;font-weight:400}.native-seo-opening-hours thead th{font-size:12px;color:#50575e}.native-seo-opening-hours tbody th{padding-right:16px}.native-seo-opening-hours input[type=time]{width:auto}
+#native-seo-ai{max-width:850px}#native-seo-ai .native-seo-ai-steps{padding-left:20px;list-style:decimal}#native-seo-ai .native-seo-ai-steps li{margin-bottom:8px}#native-seo-ai-catalogue select{width:100%;max-width:600px;height:auto;background-image:none}#native-seo-ai-catalogue[hidden]{display:none}#native-seo-ai input.regular-text{max-width:100%}

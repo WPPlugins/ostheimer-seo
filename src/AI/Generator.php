@@ -22,7 +22,7 @@ final class Generator {
 			array(
 				'enabled'   => false,
 				'automatic' => false,
-				'model'     => 'openai/gpt-4.1-mini',
+				'model'     => '',
 				'secret'    => '',
 			),
 			(array) get_option( self::OPTION, array() )
@@ -133,7 +133,8 @@ final class Generator {
 				'body'                => wp_json_encode(
 					array(
 						'model'           => $settings['model'],
-						'max_tokens'      => 400,
+						'max_tokens'      => 2048,
+						'provider'        => array( 'require_parameters' => true ),
 						'response_format' => array( 'type' => 'json_object' ),
 						'messages'        => array(
 							array(

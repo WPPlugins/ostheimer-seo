@@ -32,11 +32,11 @@
 			if(!generate || generate.disabled) return;
 			var replace = !automatic && root.querySelector('.native-seo-ai-replace').checked;
 			if(!replace && title.value && description.value) {status.textContent = __('Both fields already have text. Enable replacement to regenerate them.','ostheimer-seo');return;}
-			var before = {title:title.value,description:description.value}; generate.disabled = true; status.textContent = __('Writing SEO text…','ostheimer-seo');
+			var before = {title:title.value,description:description.value}; generate.disabled = true; status.textContent = __('Drafting title and description…','ostheimer-seo');
 			wp.apiFetch({path:'/native-seo/v1/generate',method:'POST',data:data()}).then(function (result) {
 				if((replace || !before.title) && title.value === before.title) title.value = result.title;
 				if((replace || !before.description) && description.value === before.description) description.value = result.description;
-				status.textContent = __('SEO text is ready. Review it, then save the post.','ostheimer-seo'); preview();
+				status.textContent = __('Title and description suggestions are ready. Review them, then save the post.','ostheimer-seo'); preview();
 			}).catch(function (error) {status.textContent = error.message;}).finally(function () {generate.disabled = false;});
 		}
 		if(generate) generate.addEventListener('click',function () {run(false);});

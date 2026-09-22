@@ -86,6 +86,8 @@ final class Settings_Page {
 
 		wp_enqueue_style( 'native-seo-admin', plugins_url( 'assets/css/admin.css', NATIVE_SEO_FILE ), array(), NATIVE_SEO_VERSION );
 		wp_enqueue_script( 'native-seo-settings', plugins_url( 'assets/js/settings.js', NATIVE_SEO_FILE ), array( 'wp-api-fetch' ), NATIVE_SEO_VERSION, true );
+		wp_enqueue_script( 'native-seo-ai-settings', plugins_url( 'assets/js/ai-settings.js', NATIVE_SEO_FILE ), array( 'wp-api-fetch', 'wp-i18n' ), NATIVE_SEO_VERSION, true );
+		wp_set_script_translations( 'native-seo-ai-settings', 'ostheimer-seo' );
 		wp_enqueue_media();
 
 		wp_enqueue_script(
