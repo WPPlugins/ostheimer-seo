@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, open graph, breadcrumbs
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,8 @@ OpenRouter AI writing is disabled by default. Enabling it in Ostheimer SEO → A
 
 Administrators can explicitly click “Load current models from OpenRouter” to fetch the public catalogue from https://openrouter.ai/api/v1/models. This sends no API key or article content and does not enable AI writing. The searchable list shows text models advertising JSON response-format support and input/output prices in USD per million tokens. The catalogue is not loaded in the background or stored. Account/provider restrictions can still affect availability. Existing selections are preserved, and model IDs can also be entered manually.
 
+Administrators can explicitly click “Test API key” to check an entered or configured key at https://openrouter.ai/api/v1/key. The key is sent to OpenRouter for authentication, with no article content or text generation. Testing does not save a newly entered key, enable AI suggestions or verify model availability and generation credit.
+
 The API key is encrypted with the site's WordPress authentication salt in a non-autoloaded option, never returned to the browser. Changing that salt requires reconnecting the key. Server administrators can instead define NATIVE_SEO_OPENROUTER_KEY in wp-config.php. A separate short-lived database lock limits generation to one request per editor per minute; it is reclaimed on demand and removed on uninstall. There are no scheduled AI jobs.
 
 * OpenRouter documentation: https://openrouter.ai/docs/quickstart
@@ -113,6 +115,11 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 2. SEO fields and search preview in the block editor.
 
 == Changelog ==
+
+= 1.4.1 =
+
+* Clearly show whether an API key is saved, even when AI suggestions are disabled, and confirm when the AI settings have been saved.
+* Test a saved or newly entered OpenRouter API key without generating text or saving changes.
 
 = 1.4.0 =
 
@@ -170,6 +177,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 * First complete technical SEO release: metadata, connected schema, core sitemap integration, editor controls, breadcrumbs, Yoast migration, optional IndexNow and German translations.
 
 == Upgrade Notice ==
+
+= 1.4.1 =
+
+The AI settings now show the saved API-key status and offer an explicit key test. Existing keys and settings are preserved.
 
 = 1.4.0 =
 

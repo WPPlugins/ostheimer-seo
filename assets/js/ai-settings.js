@@ -1,4 +1,4 @@
-/* Explicit catalogue requests only; no credentials or post content enter this UI. */
+/* Explicit catalogue and key checks only. Saved credentials never enter this UI. */
 (function () {
 	'use strict';
 	var __ = wp.i18n.__, _n = wp.i18n._n, sprintf = wp.i18n.sprintf;
@@ -10,6 +10,25 @@
 	var status = document.getElementById('native-seo-ai-model-status');
 	var price = document.getElementById('native-seo-ai-model-price');
 	var models = [], loaded = false;
+	var key = document.getElementById('native-seo-ai-key');
+	var testKey = document.getElementById('native-seo-ai-test-key');
+	var keyStatus = document.getElementById('native-seo-ai-key-test-status');
+	var keyRevision = 0;
+	key.addEventListener('input', function () {
+		keyRevision++;
+		keyStatus.textContent = key.value.trim() ? __('New key entered. Test it, then save the AI settings to keep it.', 'ostheimer-seo') : '';
+	});
+	testKey.addEventListener('click', function () {
+		var revision = keyRevision, entered = !!key.value.trim();
+		testKey.disabled = true;
+		keyStatus.textContent = __('Checking the API key with OpenRouter…', 'ostheimer-seo');
+		wp.apiFetch({path:'/native-seo/v1/ai-key-test', method:'POST', data:{consent:true, key:key.value.trim()}}).then(function () {
+			if (revision !== keyRevision) return;
+			keyStatus.textContent = entered ? __('Key test successful. Save the AI settings to keep this new key. Model availability and generation credit have not been tested.', 'ostheimer-seo') : __('Key test successful. OpenRouter accepted the configured key. Model availability and generation credit have not been tested.', 'ostheimer-seo');
+		}).catch(function (error) {
+			if (revision === keyRevision) keyStatus.textContent = error.message || __('The key could not be checked. Try again.', 'ostheimer-seo');
+		}).finally(function () {testKey.disabled = false;});
+	});
 	function money(value) {
 		return value === null ? __('not provided', 'ostheimer-seo') : new Intl.NumberFormat(document.documentElement.lang || 'en', {style:'currency', currency:'USD', maximumFractionDigits:4}).format(value * 1000000);
 	}
