@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, open graph, breadcrumbs
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.4.1
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,11 +21,13 @@ Ostheimer SEO handles the technical foundations of search visibility using WordP
 * Canonical URLs and robots directives, including archive and content-type indexing controls.
 * Open Graph and X cards, with per-post images and a fallback image.
 * WordPress core XML sitemaps with noindex exclusions and modification dates.
+* Permanent redirects from the old Yoast SEO sitemap URLs, such as sitemap_index.xml and post-sitemap.xml, to the WordPress sitemap index. The Yoast import switches them on.
 * One connected JSON-LD graph: Organization, optional LocalBusiness (with contact, address, service area and opening hours) or Person, WebSite, WebPage, Article and BreadcrumbList.
 * An accessible breadcrumbs block, the [native_seo_breadcrumbs] shortcode and a theme template function.
 * Read-only import from Yoast SEO: post metadata, supported site templates, social profiles, identity and archive settings. Source data stays intact.
 * Optional IndexNow notifications, disabled by default.
 * Optional AI drafts for SEO titles and meta descriptions: connect your OpenRouter key, choose a model, then review suggestions in the post or page editor before saving. Automatic suggestions are a separate opt-in.
+* One settings page with a status line (whether search engines may index the site and where the sitemap is), numbered sections and an at-a-glance summary of the saved settings: facts, no scores.
 * Live template examples and editor previews, native image selection and explained advanced controls.
 * Translation-ready PHP and JavaScript with WordPress.org language-pack support.
 
@@ -111,10 +113,16 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 
 == Screenshots ==
 
-1. Settings navigation for site identity, templates, output and indexing.
+1. The settings page: status line, section navigation, numbered sections and an at-a-glance summary of the saved settings.
 2. SEO fields and search preview in the block editor.
 
 == Changelog ==
+
+= 1.5.0 =
+
+* Redesign the settings page: a compact header, a status line that shows whether search engines may index the site and where the sitemap is, numbered sections and an "At a glance" summary of the saved settings.
+* The section navigation, the summary column and the save button stay in view while scrolling on wide screens.
+* No setting, stored value or frontend output changes.
 
 = 1.4.1 =
 
@@ -177,6 +185,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 * First complete technical SEO release: metadata, connected schema, core sitemap integration, editor controls, breadcrumbs, Yoast migration, optional IndexNow and German translations.
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+
+The settings page has a new design. Your settings and the output on your site stay exactly as they are.
 
 = 1.4.1 =
 

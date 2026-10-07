@@ -118,8 +118,7 @@ final class Settings_Page {
 			'native_seo_site',
 			__( 'Site representation', 'ostheimer-seo' ),
 			array( $this, 'section_site' ),
-			self::SLUG,
-			$this->section_args( 'native-seo-site' )
+			self::SLUG
 		);
 
 		add_settings_field(
@@ -160,8 +159,7 @@ final class Settings_Page {
 			'native_seo_templates',
 			__( 'Titles and descriptions', 'ostheimer-seo' ),
 			array( $this, 'section_templates' ),
-			self::SLUG,
-			$this->section_args( 'native-seo-templates' )
+			self::SLUG
 		);
 
 		add_settings_field(
@@ -185,8 +183,7 @@ final class Settings_Page {
 			'native_seo_output',
 			__( 'Output', 'ostheimer-seo' ),
 			'__return_null',
-			self::SLUG,
-			$this->section_args( 'native-seo-output' )
+			self::SLUG
 		);
 
 		add_settings_field(
@@ -209,8 +206,7 @@ final class Settings_Page {
 			'native_seo_indexing',
 			__( 'Indexing', 'ostheimer-seo' ),
 			array( $this, 'section_indexing' ),
-			self::SLUG,
-			$this->section_args( 'native-seo-indexing' )
+			self::SLUG
 		);
 
 		add_settings_field(
@@ -271,58 +267,294 @@ final class Settings_Page {
 	}
 
 	/**
-	 * Settings API wrappers that provide stable, keyboard-focusable anchors.
+	 * Anchor and one-line subtitle of each section this class registers.
 	 *
-	 * WordPress 6.5, the plugin's minimum, supports these section arguments.
+	 * The anchors are targets of the section navigation and of bookmarks;
+	 * like `#native-seo-import` and `#native-seo-ai` (which the editors link
+	 * to), they never change.
 	 *
-	 * @param string $id Stable section anchor.
-	 * @return array<string, string>
+	 * @return array<string, array{anchor: string, subtitle: string}> Section ID => card details.
 	 */
-	private function section_args( string $id ): array {
+	private function section_cards(): array {
 		return array(
-			'before_section' => '<section id="' . esc_attr( $id ) . '" class="%s" tabindex="-1">',
-			'after_section'  => '</section>',
-			'section_class'  => 'native-seo-settings-section',
+			'native_seo_site'      => array(
+				'anchor'   => 'native-seo-site',
+				'subtitle' => __( 'Who is behind this website', 'ostheimer-seo' ),
+			),
+			'native_seo_templates' => array(
+				'anchor'   => 'native-seo-templates',
+				'subtitle' => __( 'Titles and meta descriptions for every kind of page', 'ostheimer-seo' ),
+			),
+			'native_seo_output'    => array(
+				'anchor'   => 'native-seo-output',
+				'subtitle' => __( 'Structured data and social sharing', 'ostheimer-seo' ),
+			),
+			'native_seo_indexing'  => array(
+				'anchor'   => 'native-seo-indexing',
+				'subtitle' => __( 'What search engines may index', 'ostheimer-seo' ),
+			),
 		);
 	}
 
 	/**
+	 * Every Settings API section registered for this page, in registration
+	 * order, including sections other components add later.
+	 *
+	 * @return array<string, array<string, mixed>> Section ID => section.
+	 */
+	private function sections(): array {
+		global $wp_settings_sections;
+
+		$sections = $wp_settings_sections[ self::SLUG ] ?? array();
+
+		return is_array( $sections ) ? $sections : array();
+	}
+
+	/**
+	 * Anchor of a section's card: the fixed one for the plugin's own sections,
+	 * one derived from the section ID for any other.
+	 *
+	 * @param string $section_id Settings API section ID.
+	 */
+	private function section_anchor( string $section_id ): string {
+		$cards = $this->section_cards();
+		if ( isset( $cards[ $section_id ] ) ) {
+			return $cards[ $section_id ]['anchor'];
+		}
+
+		return 'native-seo-' . str_replace( '_', '-', sanitize_key( (string) preg_replace( '/^native_seo_/', '', $section_id ) ) );
+	}
+
+	/**
 	 * Render the page.
+	 *
+	 * Layout (ADR 0027): brand bar with the one `h1`, a compact header, a
+	 * status strip of facts, the section navigation, then numbered cards with
+	 * a fact column beside them. Each registered Settings API section is
+	 * rendered into its own card with `do_settings_fields()`, so a field or a
+	 * section added later appears without changes here. The settings form,
+	 * the import forms and the AI form stay separate forms.
 	 */
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		?>
-		<div class="wrap native-seo-settings">
-			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
-			<?php if ( '' !== Plugin::conflicting_plugin() ) : ?>
-				<p><?php esc_html_e( 'Another SEO plugin is active. Ostheimer SEO keeps its frontend output paused to prevent duplicate tags. Import your data, then deactivate the other SEO plugin.', 'ostheimer-seo' ); ?></p>
-			<?php endif; ?>
 
-			<p class="native-seo-intro"><?php esc_html_e( 'Your search appearance, automatically. Templates supply titles and descriptions; individual changes belong in the post editor.', 'ostheimer-seo' ); ?></p>
-			<nav class="native-seo-nav" aria-label="<?php esc_attr_e( 'Settings sections', 'ostheimer-seo' ); ?>">
-				<a href="#native-seo-site"><?php esc_html_e( 'Site representation', 'ostheimer-seo' ); ?></a>
-				<a href="#native-seo-templates"><?php esc_html_e( 'Titles and descriptions', 'ostheimer-seo' ); ?></a>
-				<a href="#native-seo-output"><?php esc_html_e( 'Output', 'ostheimer-seo' ); ?></a>
-				<a href="#native-seo-indexing"><?php esc_html_e( 'Indexing', 'ostheimer-seo' ); ?></a>
-				<a href="#native-seo-ai"><?php esc_html_e( 'AI assistance', 'ostheimer-seo' ); ?></a>
-				<a href="#native-seo-import"><?php esc_html_e( 'Import', 'ostheimer-seo' ); ?></a>
-			</nav>
+		$sections  = $this->sections();
+		$importers = $this->importer_summaries();
+		$number    = 0;
+		?>
+		<div class="wrap native-seo-settings native-seo-app">
+			<div class="native-seo-topbar">
+				<h1 class="native-seo-brand">
+					<span class="native-seo-mark" aria-hidden="true"><svg viewBox="0 0 256 256" width="42" height="42" focusable="false"><rect width="256" height="256" rx="72" fill="#071525"/><path d="M58 190 L58 78 L138 190 L138 78 L200 128" stroke="#6d38e8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/><g fill="#6d38e8"><circle cx="58" cy="190" r="17"/><circle cx="58" cy="78" r="17"/><circle cx="138" cy="190" r="17"/><circle cx="138" cy="78" r="17"/></g><circle cx="200" cy="128" r="20" fill="#f45f4a"/></svg></span>
+					<span class="native-seo-wordmark"><span class="native-seo-wordmark__company">Ostheimer</span> <span class="native-seo-wordmark__product">SEO</span></span>
+				</h1>
+				<span class="native-seo-chip">
+					<?php
+					/* translators: %s: plugin version number, e.g. 1.4.1. */
+					echo esc_html( sprintf( __( 'Version %s', 'ostheimer-seo' ), NATIVE_SEO_VERSION ) );
+					?>
+				</span>
+			</div>
+
+			<div class="native-seo-hero">
+				<div class="native-seo-hero__copy">
+					<p class="native-seo-eyebrow"><?php esc_html_e( 'Technical SEO and AI visibility', 'ostheimer-seo' ); ?></p>
+					<p class="native-seo-hero__headline">
+						<?php esc_html_e( 'Your search appearance, automatically.', 'ostheimer-seo' ); ?>
+						<span><?php esc_html_e( 'Templates for the site, the editor for single pages.', 'ostheimer-seo' ); ?></span>
+					</p>
+				</div>
+				<ul class="native-seo-hero__facts">
+					<li><?php esc_html_e( 'No account required', 'ostheimer-seo' ); ?></li>
+					<li><?php esc_html_e( 'No tracking', 'ostheimer-seo' ); ?></li>
+					<li><?php esc_html_e( 'External services only with consent', 'ostheimer-seo' ); ?></li>
+				</ul>
+			</div>
+			<hr class="wp-header-end">
+
+			<?php $this->render_status(); ?>
+			<?php if ( '' !== Plugin::conflicting_plugin() ) : ?>
+				<p class="native-seo-callout"><?php esc_html_e( 'Another SEO plugin is active. Ostheimer SEO keeps its frontend output paused to prevent duplicate tags. Import your data, then deactivate the other SEO plugin.', 'ostheimer-seo' ); ?></p>
+			<?php endif; ?>
 			<?php $this->import_notice(); ?>
 
-			<form action="options.php" method="post">
-				<?php
-				settings_fields( Options::GROUP );
-				do_settings_sections( self::SLUG );
-				submit_button();
-				?>
-			</form>
+			<nav class="native-seo-nav" aria-label="<?php esc_attr_e( 'Settings sections', 'ostheimer-seo' ); ?>">
+				<?php foreach ( $sections as $section_id => $section ) : ?>
+					<a href="#<?php echo esc_attr( $this->section_anchor( (string) $section_id ) ); ?>"><?php echo esc_html( (string) ( $section['title'] ?? '' ) ); ?></a>
+				<?php endforeach; ?>
+				<a href="#native-seo-import"><?php esc_html_e( 'Import', 'ostheimer-seo' ); ?></a>
+				<a href="#native-seo-ai"><?php esc_html_e( 'AI assistance', 'ostheimer-seo' ); ?></a>
+			</nav>
 
-			<h2 id="native-seo-import" tabindex="-1"><?php esc_html_e( 'Import', 'ostheimer-seo' ); ?></h2>
-			<?php $this->render_importers(); ?>
-			<?php ( new AI_Settings() )->render(); ?>
+			<div class="native-seo-layout">
+				<div class="native-seo-main">
+					<form action="options.php" method="post" class="native-seo-form">
+						<?php
+						settings_fields( Options::GROUP );
+						foreach ( $sections as $section ) {
+							$this->render_section_card( $section, ++$number );
+						}
+						?>
+						<div class="native-seo-form-footer">
+							<p><?php esc_html_e( 'Saves the settings above. Import and AI assistance have their own buttons.', 'ostheimer-seo' ); ?></p>
+							<?php submit_button(); ?>
+						</div>
+					</form>
+
+					<section id="native-seo-import" class="native-seo-card" tabindex="-1">
+						<?php Card::header( ++$number, __( 'Import', 'ostheimer-seo' ), __( 'Copy SEO data from another plugin', 'ostheimer-seo' ) ); ?>
+						<?php $this->render_importers( $importers ); ?>
+					</section>
+
+					<?php ( new AI_Settings() )->render( ++$number ); ?>
+				</div>
+
+				<?php $this->render_glance( $importers ); ?>
+			</div>
+
+			<div class="native-seo-footer">
+				<span>Ostheimer SEO <b><?php echo esc_html( NATIVE_SEO_VERSION ); ?></b></span>
+			</div>
 		</div>
+		<?php
+	}
+
+	/**
+	 * One registered Settings API section as a numbered card.
+	 *
+	 * The same parts `do_settings_sections()` prints — title, the section's
+	 * callback, its fields in a form table — inside the card markup.
+	 *
+	 * @param array<string, mixed> $section Section as stored by `add_settings_section()`.
+	 * @param int                  $number  Position of the card on the page.
+	 */
+	private function render_section_card( array $section, int $number ): void {
+		global $wp_settings_fields;
+
+		$id    = (string) ( $section['id'] ?? '' );
+		$cards = $this->section_cards();
+		?>
+		<section id="<?php echo esc_attr( $this->section_anchor( $id ) ); ?>" class="native-seo-card native-seo-settings-section" tabindex="-1">
+			<?php Card::header( $number, (string) ( $section['title'] ?? '' ), $cards[ $id ]['subtitle'] ?? '' ); ?>
+			<div class="native-seo-card__intro"><?php $this->section_intro( $section ); ?></div>
+			<?php if ( ! empty( $wp_settings_fields[ self::SLUG ][ $id ] ) ) : ?>
+				<table class="form-table" role="presentation">
+					<?php do_settings_fields( self::SLUG, $id ); ?>
+				</table>
+			<?php endif; ?>
+		</section>
+		<?php
+	}
+
+	/**
+	 * The section's own intro, printed by its Settings API callback exactly
+	 * as `do_settings_sections()` would. Prints nothing for `__return_null`,
+	 * which leaves the wrapper empty and hidden by CSS.
+	 *
+	 * @param array<string, mixed> $section Section as stored by `add_settings_section()`.
+	 */
+	private function section_intro( array $section ): void {
+		$callback = $section['callback'] ?? null;
+		if ( is_callable( $callback ) ) {
+			call_user_func( $callback, $section );
+		}
+	}
+
+	/**
+	 * The status strip: what WordPress itself does about indexing and the XML
+	 * sitemap on this site. Facts only, no rating.
+	 */
+	private function render_status(): void {
+		$sitemap = wp_sitemaps_get_server()->sitemaps_enabled() ? get_sitemap_url( 'index' ) : false;
+		?>
+		<dl class="native-seo-status">
+			<div class="native-seo-status__item">
+				<dt><?php esc_html_e( 'Search engines', 'ostheimer-seo' ); ?></dt>
+				<dd>
+					<?php if ( (bool) get_option( 'blog_public' ) ) : ?>
+						<?php esc_html_e( 'WordPress allows search engines to index this site.', 'ostheimer-seo' ); ?>
+					<?php else : ?>
+						<?php esc_html_e( 'WordPress asks search engines not to index this site.', 'ostheimer-seo' ); ?>
+						<a href="<?php echo esc_url( admin_url( 'options-reading.php' ) ); ?>"><?php esc_html_e( 'Change this in Settings → Reading', 'ostheimer-seo' ); ?></a>
+					<?php endif; ?>
+				</dd>
+			</div>
+			<div class="native-seo-status__item">
+				<dt><?php esc_html_e( 'XML sitemap', 'ostheimer-seo' ); ?></dt>
+				<dd>
+					<?php
+					if ( is_string( $sitemap ) && '' !== $sitemap ) :
+						printf(
+							/* translators: %s: link to the sitemap index, showing its path, e.g. /wp-sitemap.xml. */
+							esc_html__( 'WordPress publishes the sitemap index at %s.', 'ostheimer-seo' ),
+							'<a href="' . esc_url( $sitemap ) . '">' . esc_html( wp_make_link_relative( $sitemap ) ) . '</a>'
+						);
+						?>
+					<?php else : ?>
+						<?php esc_html_e( 'WordPress publishes no XML sitemap on this site.', 'ostheimer-seo' ); ?>
+					<?php endif; ?>
+				</dd>
+			</div>
+		</dl>
+		<?php
+	}
+
+	/**
+	 * The fact column: saved settings the page already knows, and what the
+	 * import card found. Reads options only; the importer counts are the
+	 * ones the import card prints, computed once.
+	 *
+	 * @param array<int, array{importer: \Native_SEO\Import\Importer, count: int, site_settings: bool}> $importers Importer summaries.
+	 */
+	private function render_glance( array $importers ): void {
+		$on       = _x( 'On', 'setting state', 'ostheimer-seo' );
+		$off      = _x( 'Off', 'setting state', 'ostheimer-seo' );
+		$entities = array(
+			Options::ENTITY_ORGANIZATION   => __( 'An organization', 'ostheimer-seo' ),
+			Options::ENTITY_LOCAL_BUSINESS => __( 'A local business', 'ostheimer-seo' ),
+			Options::ENTITY_PERSON         => __( 'A person', 'ostheimer-seo' ),
+		);
+		$facts    = array(
+			array( __( 'This site represents', 'ostheimer-seo' ), $entities[ (string) Options::get( 'entity_type' ) ] ?? $entities[ Options::ENTITY_ORGANIZATION ] ),
+			array( __( 'Structured data', 'ostheimer-seo' ), Options::get( 'schema_enabled' ) ? $on : $off ),
+			array( __( 'Yoast SEO sitemap URLs', 'ostheimer-seo' ), Options::get( 'legacy_sitemap_redirects' ) ? __( 'Redirected', 'ostheimer-seo' ) : __( 'Not redirected', 'ostheimer-seo' ) ),
+			array( 'IndexNow', Options::get( 'indexnow_enabled' ) ? $on : $off ),
+			array( __( 'AI suggestions', 'ostheimer-seo' ), \Native_SEO\AI\Generator::settings()['enabled'] ? $on : $off ),
+		);
+		foreach ( $importers as $summary ) {
+			if ( $summary['count'] > 0 ) {
+				/* translators: %s: number of posts and terms. */
+				$found = sprintf( _n( '%s item', '%s items', $summary['count'], 'ostheimer-seo' ), number_format_i18n( $summary['count'] ) );
+			} else {
+				$found = $summary['site_settings'] ? __( 'Site settings only', 'ostheimer-seo' ) : __( 'None found', 'ostheimer-seo' );
+			}
+			/* translators: %s: source plugin name, e.g. Yoast SEO. */
+			$facts[] = array( sprintf( __( '%s data', 'ostheimer-seo' ), $summary['importer']->label() ), $found );
+		}
+		$sitemap = wp_sitemaps_get_server()->sitemaps_enabled() ? get_sitemap_url( 'index' ) : false;
+		?>
+		<aside class="native-seo-aside" aria-labelledby="native-seo-glance-title">
+			<div class="native-seo-card native-seo-glance">
+				<h2 id="native-seo-glance-title"><?php esc_html_e( 'At a glance', 'ostheimer-seo' ); ?></h2>
+				<p class="native-seo-card__subtitle"><?php esc_html_e( 'Your saved settings', 'ostheimer-seo' ); ?></p>
+				<dl class="native-seo-facts">
+					<?php foreach ( $facts as $fact ) : ?>
+						<div>
+							<dt><?php echo esc_html( $fact[0] ); ?></dt>
+							<dd><?php echo esc_html( $fact[1] ); ?></dd>
+						</div>
+					<?php endforeach; ?>
+				</dl>
+				<ul class="native-seo-glance__links">
+					<?php if ( is_string( $sitemap ) && '' !== $sitemap ) : ?>
+						<li><a href="<?php echo esc_url( $sitemap ); ?>"><?php esc_html_e( 'View XML sitemap', 'ostheimer-seo' ); ?></a></li>
+					<?php endif; ?>
+					<li><a href="<?php echo esc_url( home_url( '/robots.txt' ) ); ?>">robots.txt</a></li>
+				</ul>
+			</div>
+		</aside>
 		<?php
 	}
 
@@ -903,14 +1135,37 @@ final class Settings_Page {
 	}
 
 	/**
-	 * One block per importer.
+	 * What every importer found, counted once per page view for both the
+	 * import card and the fact column.
+	 *
+	 * @return array<int, array{importer: \Native_SEO\Import\Importer, count: int, site_settings: bool}>
 	 */
-	private function render_importers(): void {
+	private function importer_summaries(): array {
+		$summaries = array();
 		foreach ( Plugin::importers() as $importer ) {
-			$count = $importer->count();
+			$count       = $importer->count();
+			$summaries[] = array(
+				'importer'      => $importer,
+				'count'         => $count,
+				'site_settings' => 0 === $count && $importer->has_site_settings(),
+			);
+		}
+
+		return $summaries;
+	}
+
+	/**
+	 * One block per importer.
+	 *
+	 * @param array<int, array{importer: \Native_SEO\Import\Importer, count: int, site_settings: bool}> $summaries Importer summaries.
+	 */
+	private function render_importers( array $summaries ): void {
+		foreach ( $summaries as $summary ) {
+			$importer = $summary['importer'];
+			$count    = $summary['count'];
 			?>
 			<h3><?php echo esc_html( $importer->label() ); ?></h3>
-			<?php if ( 0 === $count && ! $importer->has_site_settings() ) : ?>
+			<?php if ( 0 === $count && ! $summary['site_settings'] ) : ?>
 				<p>
 					<?php
 					/* translators: %s: source plugin name. */

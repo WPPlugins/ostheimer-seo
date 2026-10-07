@@ -3,7 +3,7 @@
  * Plugin Name:       Ostheimer SEO
  * Plugin URI:        https://www.ostheimer.at/leistungen/wordpress-plugins
  * Description:       Lightweight SEO & AI visibility. Runs natively in WordPress: no cloud dependency, no account. Optional IndexNow notifications.
- * Version:           1.4.1
+ * Version:           1.5.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            Andreas Ostheimer
@@ -35,7 +35,7 @@ if ( defined( 'NATIVE_SEO_VERSION' ) ) {
 	return;
 }
 
-define( 'NATIVE_SEO_VERSION', '1.4.1' );
+define( 'NATIVE_SEO_VERSION', '1.5.0' );
 define( 'NATIVE_SEO_FILE', __FILE__ );
 define( 'NATIVE_SEO_PATH', plugin_dir_path( __FILE__ ) );
 

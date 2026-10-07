@@ -1,5 +1,1005 @@
-.native-seo-settings{max-width:1080px}.native-seo-intro{font-size:15px;max-width:760px;line-height:1.6}.native-seo-nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.native-seo-nav a{padding:9px 14px;background:#fff;border:1px solid #c3c4c7;border-radius:6px;text-decoration:none}.native-seo-settings-section,#native-seo-ai,#native-seo-import{scroll-margin-top:48px}.native-seo-settings-section>h2{padding-top:24px;border-top:1px solid #dcdcde}.native-seo-settings-section:focus,#native-seo-ai:focus,#native-seo-import:focus{outline:2px solid #2271b1;outline-offset:4px}.native-seo-settings .form-table th{width:190px}.native-seo-settings .description{max-width:660px;line-height:1.6}.native-seo-templates{background:white;border:1px solid #dcdcde;border-radius:8px;margin:0 0 10px;padding:14px}.native-seo-templates summary{cursor:pointer;padding:3px}.native-seo-templates .form-table th{width:120px}.native-seo-tokens{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.native-seo-search{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:18px;max-width:620px;overflow-wrap:anywhere}.native-seo-search small,.native-seo-help{color:#50575e;font-size:12px;line-height:1.6}.native-seo-search-title{color:#1a0dab;font-size:20px;line-height:1.35;margin:6px 0}.native-seo-search-url{font-size:12px;color:#3c4043}.native-seo-search-description{font-size:14px;line-height:1.55;color:#3c4043;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.native-seo-template-preview{margin:10px 0}.native-seo-template-preview p{font-size:16px;margin:6px 0;color:#1a0dab}.native-seo-editor{padding:12px 4px}.native-seo-editor label{display:block;font-weight:600;margin-bottom:6px}.native-seo-editor .widefat{border-radius:5px;min-height:38px}.native-seo-editor textarea.widefat{min-height:80px}.native-seo-editor .native-seo-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.native-seo-editor details{border-top:1px solid #dcdcde;margin-top:20px;padding-top:15px}.native-seo-editor summary{cursor:pointer;font-weight:600}.native-seo-editor .native-seo-robots label{font-weight:400}.native-seo-image-preview{max-width:200px;max-height:120px;display:block;margin:8px 0;border-radius:5px}.native-seo-ai-actions{margin:16px 0;padding:14px;background:#f0f6fc;border-radius:6px}.native-seo-ai-status{display:block;margin-top:8px}.native-seo-count{font-size:12px;color:#646970;display:block;margin-top:5px}.native-seo-editor-panel .components-base-control{margin-top:16px}.native-seo-editor-panel details{margin-top:16px}.native-seo-editor-panel .native-seo-search{padding:12px}.native-seo-editor-panel .native-seo-search-title{font-size:18px}@media(max-width:782px){.native-seo-editor .native-seo-fields{grid-template-columns:1fr}.native-seo-settings .form-table th{width:auto}.native-seo-templates{padding:10px}}
-.native-seo-image-preview[hidden]{display:none}.native-seo-template-preview:has(+.native-seo-tokens){color:#3c4043}
-.native-seo-settings-section:target,#native-seo-ai:target,#native-seo-import:target{outline:2px solid #2271b1;outline-offset:4px}
-.native-seo-opening-hours{border-collapse:collapse;margin:6px 0 12px}.native-seo-opening-hours th,.native-seo-opening-hours td{padding:3px 10px 3px 0;text-align:left;font-weight:400}.native-seo-opening-hours thead th{font-size:12px;color:#50575e}.native-seo-opening-hours tbody th{padding-right:16px}.native-seo-opening-hours input[type=time]{width:auto}
-#native-seo-ai{max-width:850px}#native-seo-ai .native-seo-ai-steps{padding-left:20px;list-style:decimal}#native-seo-ai .native-seo-ai-steps li{margin-bottom:8px}#native-seo-ai-catalogue select{width:100%;max-width:600px;height:auto;background-image:none}#native-seo-ai-catalogue[hidden]{display:none}#native-seo-ai input.regular-text{max-width:100%}
+/**
+ * Ostheimer SEO admin styles.
+ *
+ * Three parts, in this order:
+ *
+ * 1. Shared: the search preview, used by the editors and by the template
+ *    previews on the settings page.
+ * 2. Editors: block editor panel and classic metabox. These rules are the
+ *    1.4.1 rules unchanged; the editors must look exactly as before.
+ * 3. Settings page: everything scoped under .native-seo-app, the wrapper of
+ *    Ostheimer SEO → Settings, so none of it can reach the editors (ADR 0027).
+ *
+ * Readable source, no build step. Logical properties throughout so the page
+ * works right-to-left.
+ *
+ * @package Native_SEO
+ */
+
+/* 1. Shared ---------------------------------------------------------------- */
+
+.native-seo-search {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	padding: 18px;
+	max-width: 620px;
+	overflow-wrap: anywhere;
+}
+
+.native-seo-search small,
+.native-seo-help {
+	color: #50575e;
+	font-size: 12px;
+	line-height: 1.6;
+}
+
+/* 2. Editors --------------------------------------------------------------- */
+
+.native-seo-search-title {
+	color: #1a0dab;
+	font-size: 20px;
+	line-height: 1.35;
+	margin: 6px 0;
+}
+
+.native-seo-search-url {
+	font-size: 12px;
+	color: #3c4043;
+}
+
+.native-seo-search-description {
+	font-size: 14px;
+	line-height: 1.55;
+	color: #3c4043;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.native-seo-editor {
+	padding: 12px 4px;
+}
+
+.native-seo-editor label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 6px;
+}
+
+.native-seo-editor .widefat {
+	border-radius: 5px;
+	min-height: 38px;
+}
+
+.native-seo-editor textarea.widefat {
+	min-height: 80px;
+}
+
+.native-seo-editor .native-seo-fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 20px;
+}
+
+.native-seo-editor details {
+	border-top: 1px solid #dcdcde;
+	margin-top: 20px;
+	padding-top: 15px;
+}
+
+.native-seo-editor summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.native-seo-editor .native-seo-robots label {
+	font-weight: 400;
+}
+
+.native-seo-image-preview {
+	max-width: 200px;
+	max-height: 120px;
+	display: block;
+	margin: 8px 0;
+	border-radius: 5px;
+}
+
+.native-seo-ai-actions {
+	margin: 16px 0;
+	padding: 14px;
+	background: #f0f6fc;
+	border-radius: 6px;
+}
+
+.native-seo-ai-status {
+	display: block;
+	margin-top: 8px;
+}
+
+.native-seo-count {
+	font-size: 12px;
+	color: #646970;
+	display: block;
+	margin-top: 5px;
+}
+
+.native-seo-editor-panel .components-base-control {
+	margin-top: 16px;
+}
+
+.native-seo-editor-panel details {
+	margin-top: 16px;
+}
+
+.native-seo-editor-panel .native-seo-search {
+	padding: 12px;
+}
+
+.native-seo-editor-panel .native-seo-search-title {
+	font-size: 18px;
+}
+
+@media (max-width: 782px) {
+	.native-seo-editor .native-seo-fields {
+		grid-template-columns: 1fr;
+	}
+}
+
+.native-seo-image-preview[hidden] {
+	display: none;
+}
+
+/* 3. Settings page --------------------------------------------------------- */
+
+/*
+ * Tokens from the plugin's logo (.wordpress-org/proposals/a-graph-icon.svg).
+ * Coral is the dot in the mark and nothing else. Contrast ratios of every
+ * text/background pair are listed in ADR 0027.
+ */
+.native-seo-app {
+	--native-seo-ink: #071525;
+	--native-seo-violet: #6d38e8;
+	--native-seo-violet-strong: #5427c4;
+	--native-seo-violet-text: #5b2bd0;
+	--native-seo-light: #f5f8fc;
+	--native-seo-slate: #cbd5e1;
+	--native-seo-muted: #475569;
+	--native-seo-line: #e2e8f0;
+	--native-seo-tint: #f4f0fe;
+	--native-seo-tint-line: #e4dbfc;
+	--native-seo-accent-on-ink: #b9a5fb;
+	--native-seo-chip-on-ink: #13253c;
+	--native-seo-chip-line-on-ink: #2b3f59;
+	--native-seo-field-border: #8c8f94;
+	--native-seo-page: #f0f0f1;
+	--native-seo-radius: 16px;
+
+	max-width: 1220px;
+	margin-block: 20px 32px;
+	margin-inline: 2px 20px;
+	color: var(--native-seo-ink);
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	font-size: 14px;
+	line-height: 1.6;
+}
+
+.native-seo-app *,
+.native-seo-app *::before,
+.native-seo-app *::after {
+	box-sizing: border-box;
+}
+
+.native-seo-app p {
+	font-size: inherit;
+}
+
+/* Links and focus: violet, visible only for keyboard focus. */
+
+.native-seo-app a {
+	color: var(--native-seo-violet);
+}
+
+.native-seo-app a:hover,
+.native-seo-app a:active {
+	color: var(--native-seo-violet-strong);
+}
+
+.native-seo-app a:focus,
+.native-seo-app summary:focus,
+.native-seo-app .button:focus,
+.native-seo-app .button-primary:focus,
+.native-seo-app .button-secondary:focus {
+	color: inherit;
+	box-shadow: none;
+	outline: none;
+}
+
+.native-seo-app a:focus {
+	color: var(--native-seo-violet-strong);
+}
+
+.native-seo-app a:focus-visible,
+.native-seo-app summary:focus-visible,
+.native-seo-app .button:focus-visible,
+.native-seo-app .button-primary:focus-visible,
+.native-seo-app .button-secondary:focus-visible {
+	outline: 2px solid var(--native-seo-violet);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.native-seo-app input[type="text"],
+.native-seo-app input[type="email"],
+.native-seo-app input[type="tel"],
+.native-seo-app input[type="url"],
+.native-seo-app input[type="search"],
+.native-seo-app input[type="password"],
+.native-seo-app input[type="time"],
+.native-seo-app select,
+.native-seo-app textarea {
+	border-color: var(--native-seo-field-border);
+	border-radius: 8px;
+}
+
+.native-seo-app input[type="text"],
+.native-seo-app input[type="email"],
+.native-seo-app input[type="tel"],
+.native-seo-app input[type="url"],
+.native-seo-app input[type="search"],
+.native-seo-app input[type="password"],
+.native-seo-app input[type="time"],
+.native-seo-app select {
+	min-height: 36px;
+}
+
+.native-seo-app input:focus,
+.native-seo-app select:focus,
+.native-seo-app textarea:focus {
+	border-color: var(--native-seo-violet);
+	box-shadow: 0 0 0 1px var(--native-seo-violet);
+	outline: 2px solid transparent;
+}
+
+/* Buttons: navy primary, outlined secondary. */
+
+.native-seo-app .button {
+	border-radius: 8px;
+	border-color: var(--native-seo-field-border);
+	background: #fff;
+	color: var(--native-seo-ink);
+}
+
+.native-seo-app .button:hover {
+	border-color: var(--native-seo-violet);
+	background: var(--native-seo-tint);
+	color: var(--native-seo-violet-strong);
+}
+
+.native-seo-app .button-primary {
+	min-height: 40px;
+	padding-inline: 20px;
+	border-color: var(--native-seo-ink);
+	background: var(--native-seo-ink);
+	color: #fff;
+	font-weight: 600;
+}
+
+.native-seo-app .button-primary:hover,
+.native-seo-app .button-primary:focus {
+	border-color: var(--native-seo-violet);
+	background: var(--native-seo-violet);
+	color: #fff;
+}
+
+/* Brand bar: the mark, the two-line wordmark (the page's h1) and a chip. */
+
+.native-seo-app .native-seo-topbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-block-end: 18px;
+}
+
+.native-seo-app .native-seo-brand {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	color: var(--native-seo-ink);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.15;
+}
+
+.native-seo-app .native-seo-mark {
+	display: block;
+	flex-shrink: 0;
+	width: 42px;
+	height: 42px;
+}
+
+.native-seo-app .native-seo-mark svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.native-seo-app .native-seo-wordmark__company {
+	display: block;
+	font-size: 14px;
+	letter-spacing: -0.2px;
+}
+
+.native-seo-app .native-seo-wordmark__product {
+	display: block;
+	font-size: 21px;
+	font-weight: 650;
+	letter-spacing: -0.6px;
+}
+
+.native-seo-app .native-seo-chip {
+	padding: 4px 12px;
+	border: 1px solid var(--native-seo-slate);
+	border-radius: 999px;
+	background: #fff;
+	color: var(--native-seo-ink);
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+/* Header: eyebrow, one headline line, one accent line, three facts. */
+
+.native-seo-app .native-seo-hero {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px 32px;
+	padding: 22px 30px;
+	border-radius: var(--native-seo-radius);
+	background: var(--native-seo-ink);
+	color: var(--native-seo-light);
+}
+
+.native-seo-app .native-seo-eyebrow {
+	margin: 0 0 8px;
+	color: var(--native-seo-slate);
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 1.4px;
+	line-height: 1.4;
+	text-transform: uppercase;
+}
+
+.native-seo-app .native-seo-hero__headline {
+	margin: 0;
+	color: var(--native-seo-light);
+	font-size: clamp(20px, 2.1vw, 25px);
+	font-weight: 600;
+	letter-spacing: -0.5px;
+	line-height: 1.25;
+}
+
+.native-seo-app .native-seo-hero__headline span {
+	display: block;
+	color: var(--native-seo-accent-on-ink);
+}
+
+.native-seo-app .native-seo-hero__facts {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.native-seo-app .native-seo-hero__facts li {
+	margin: 0;
+	padding: 3px 12px;
+	border: 1px solid var(--native-seo-chip-line-on-ink);
+	border-radius: 999px;
+	background: var(--native-seo-chip-on-ink);
+	color: var(--native-seo-slate);
+	font-size: 12px;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+
+/* Status strip: facts about the site, no colour coding. */
+
+.native-seo-app .native-seo-status {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+	gap: 8px 28px;
+	margin: 16px 0 0;
+	padding: 14px 20px;
+	border: 1px solid var(--native-seo-line);
+	border-radius: 12px;
+	background: var(--native-seo-light);
+}
+
+.native-seo-app .native-seo-status__item {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 10px;
+}
+
+.native-seo-app .native-seo-status dt {
+	color: var(--native-seo-muted);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.native-seo-app .native-seo-status dd {
+	margin: 0;
+	font-size: 13px;
+}
+
+.native-seo-app .native-seo-callout {
+	margin: 12px 0 0;
+	padding: 12px 16px;
+	border: 1px solid var(--native-seo-tint-line);
+	border-inline-start: 4px solid var(--native-seo-violet);
+	border-radius: 12px;
+	background: #fff;
+}
+
+/* Section navigation: pills, sticky on wide screens. */
+
+.native-seo-app .native-seo-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 12px 0 8px;
+	padding-block: 8px;
+}
+
+.native-seo-app .native-seo-nav a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 6px 14px;
+	border: 1px solid var(--native-seo-slate);
+	border-radius: 999px;
+	background: #fff;
+	color: var(--native-seo-ink);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.3;
+	text-decoration: none;
+	transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.native-seo-app .native-seo-nav a:hover {
+	border-color: var(--native-seo-violet);
+	color: var(--native-seo-violet-strong);
+}
+
+.native-seo-app .native-seo-nav a[aria-current] {
+	border-color: var(--native-seo-violet);
+	background: var(--native-seo-violet);
+	color: #fff;
+}
+
+.native-seo-app .native-seo-nav a[aria-current]:hover {
+	border-color: var(--native-seo-violet-strong);
+	background: var(--native-seo-violet-strong);
+	color: #fff;
+}
+
+/* Two columns: cards, and the fact column beside them. */
+
+.native-seo-app .native-seo-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1.8fr) minmax(250px, 1fr);
+	align-items: start;
+	gap: 24px;
+}
+
+.native-seo-app .native-seo-main,
+.native-seo-app .native-seo-form {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	min-width: 0;
+}
+
+/* Cards. */
+
+.native-seo-app .native-seo-card {
+	container-type: inline-size;
+	padding: 28px;
+	border: 1px solid var(--native-seo-line);
+	border-radius: var(--native-seo-radius);
+	background: #fff;
+	/* On top of WordPress's own scroll-padding for the admin bar. */
+	scroll-margin-top: 16px;
+}
+
+.native-seo-app .native-seo-card:target,
+.native-seo-app .native-seo-card:focus-visible {
+	outline: 2px solid var(--native-seo-violet);
+	outline-offset: 3px;
+}
+
+.native-seo-app .native-seo-card:focus:not(:focus-visible):not(:target) {
+	outline: none;
+}
+
+.native-seo-app .native-seo-card__header {
+	display: flex;
+	align-items: flex-start;
+	gap: 14px;
+	margin-block-end: 18px;
+}
+
+.native-seo-app .native-seo-card__number {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 32px;
+	height: 32px;
+	border: 1px solid var(--native-seo-tint-line);
+	border-radius: 50%;
+	background: var(--native-seo-tint);
+	color: var(--native-seo-violet-text);
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.native-seo-app .native-seo-card h2 {
+	margin: 2px 0 0;
+	padding: 0;
+	border: 0;
+	color: var(--native-seo-ink);
+	font-size: 20px;
+	font-weight: 650;
+	letter-spacing: -0.3px;
+	line-height: 1.3;
+}
+
+.native-seo-app .native-seo-card__subtitle {
+	margin: 4px 0 0;
+	color: var(--native-seo-muted);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.native-seo-app .native-seo-card__intro {
+	color: var(--native-seo-muted);
+}
+
+.native-seo-app .native-seo-card__intro:empty {
+	display: none;
+}
+
+.native-seo-app .native-seo-card__intro > p:first-child {
+	margin-top: 0;
+}
+
+.native-seo-app .native-seo-card h3 {
+	margin: 24px 0 8px;
+	padding-block-start: 20px;
+	border-block-start: 1px solid var(--native-seo-line);
+	color: var(--native-seo-ink);
+	font-size: 15px;
+	font-weight: 650;
+	line-height: 1.4;
+}
+
+.native-seo-app .native-seo-card__header + h3,
+.native-seo-app .native-seo-card__header + .notice + h3 {
+	margin-top: 0;
+}
+
+.native-seo-app .description {
+	max-width: 660px;
+	line-height: 1.6;
+}
+
+/*
+ * Settings API fields: label above the field, rows separated by hairlines.
+ * The tables stay tables in the markup (do_settings_fields() prints rows).
+ */
+
+.native-seo-app .form-table,
+.native-seo-app .form-table > tbody,
+.native-seo-app .form-table > tbody > tr,
+.native-seo-app .form-table > tbody > tr > th,
+.native-seo-app .form-table > tbody > tr > td {
+	display: block;
+	width: auto;
+}
+
+.native-seo-app .form-table {
+	margin: 0;
+}
+
+.native-seo-app .native-seo-card > .form-table {
+	border-block-start: 1px solid var(--native-seo-line);
+}
+
+.native-seo-app .form-table > tbody > tr + tr {
+	border-block-start: 1px solid var(--native-seo-line);
+}
+
+.native-seo-app .form-table > tbody > tr > th {
+	padding: 18px 0 6px;
+	color: var(--native-seo-ink);
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.4;
+	text-align: start;
+}
+
+.native-seo-app .form-table > tbody > tr > td {
+	margin: 0;
+	padding: 0 0 18px;
+	line-height: 1.5;
+}
+
+.native-seo-app .native-seo-card > .form-table > tbody > tr:last-child > td {
+	padding-block-end: 0;
+}
+
+/* Titles and descriptions: collapsible groups, live previews. */
+
+.native-seo-app .native-seo-templates {
+	margin: 0 0 10px;
+	padding: 0 16px;
+	border: 1px solid var(--native-seo-line);
+	border-radius: 12px;
+	background: var(--native-seo-light);
+}
+
+.native-seo-app .native-seo-templates summary {
+	padding: 12px 0;
+	cursor: pointer;
+}
+
+.native-seo-app .native-seo-templates[open] summary {
+	border-block-end: 1px solid var(--native-seo-line);
+}
+
+.native-seo-app .native-seo-templates .form-table > tbody > tr > th {
+	padding-block-start: 14px;
+}
+
+.native-seo-app .native-seo-templates .form-table > tbody > tr > td {
+	padding-block-end: 14px;
+}
+
+.native-seo-app .native-seo-tokens {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 8px 0;
+}
+
+.native-seo-app .native-seo-template-preview {
+	margin: 10px 0;
+	border-color: var(--native-seo-line);
+	border-radius: 12px;
+}
+
+.native-seo-app .native-seo-template-preview p {
+	margin: 6px 0;
+	color: #1a0dab;
+	font-size: 16px;
+}
+
+.native-seo-app .native-seo-card__intro details {
+	margin: 12px 0 18px;
+}
+
+.native-seo-app .native-seo-card__intro summary {
+	color: var(--native-seo-violet);
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.native-seo-app .native-seo-placeholders {
+	margin: 10px 0 0;
+	color: var(--native-seo-ink);
+}
+
+/* Local business: hints under their field, then the opening hours. */
+
+.native-seo-app .native-seo-local-business span.description {
+	display: block;
+	margin-block-start: 4px;
+	color: var(--native-seo-muted);
+}
+
+
+
+.native-seo-app .native-seo-opening-hours {
+	margin: 6px 0 12px;
+	border-collapse: collapse;
+}
+
+.native-seo-app .native-seo-opening-hours th,
+.native-seo-app .native-seo-opening-hours td {
+	padding-block: 3px;
+	padding-inline: 0 10px;
+	font-weight: 400;
+	text-align: start;
+}
+
+.native-seo-app .native-seo-opening-hours thead th {
+	color: var(--native-seo-muted);
+	font-size: 12px;
+}
+
+.native-seo-app .native-seo-opening-hours tbody th {
+	padding-inline-end: 16px;
+}
+
+.native-seo-app .native-seo-opening-hours input[type="time"] {
+	width: auto;
+}
+
+/*
+ * A narrow card (a phone, or the two-column layout on a small laptop) has no
+ * room for five columns: each day becomes a heading over two pairs of times.
+ * Every time field carries its own aria-label, so nothing depends on the
+ * table structure.
+ */
+@container (max-width: 540px) {
+	.native-seo-app .native-seo-opening-hours,
+	.native-seo-app .native-seo-opening-hours thead,
+	.native-seo-app .native-seo-opening-hours tbody {
+		display: block;
+	}
+
+	.native-seo-app .native-seo-opening-hours tr {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 4px 10px;
+		padding-block: 6px;
+	}
+
+	.native-seo-app .native-seo-opening-hours thead th:first-child,
+	.native-seo-app .native-seo-opening-hours thead th:nth-child(n+4) {
+		display: none;
+	}
+
+	.native-seo-app .native-seo-opening-hours tbody th {
+		grid-column: 1 / -1;
+		font-weight: 600;
+	}
+
+	.native-seo-app .native-seo-opening-hours th,
+	.native-seo-app .native-seo-opening-hours td {
+		padding: 0;
+	}
+
+	.native-seo-app .native-seo-opening-hours input[type="time"] {
+		width: 100%;
+	}
+}
+
+/* Save bar of the settings form. */
+
+.native-seo-app .native-seo-form-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 20px;
+	padding: 14px 20px;
+	border: 1px solid var(--native-seo-line);
+	border-radius: var(--native-seo-radius);
+	background: #fff;
+}
+
+.native-seo-app .native-seo-form-footer p {
+	margin: 0;
+	color: var(--native-seo-muted);
+	font-size: 13px;
+}
+
+.native-seo-app .native-seo-form-footer .submit {
+	flex-shrink: 0;
+	margin: 0;
+	padding: 0;
+}
+
+/* AI assistance. */
+
+.native-seo-app .native-seo-ai-steps {
+	padding-inline-start: 20px;
+	list-style: decimal;
+}
+
+.native-seo-app .native-seo-ai-steps li {
+	margin-bottom: 8px;
+}
+
+.native-seo-app #native-seo-ai-catalogue select {
+	width: 100%;
+	max-width: 600px;
+	height: auto;
+	background-image: none;
+}
+
+.native-seo-app #native-seo-ai-catalogue[hidden] {
+	display: none;
+}
+
+.native-seo-app #native-seo-ai input.regular-text {
+	max-width: 100%;
+}
+
+/* Fact column. */
+
+.native-seo-app .native-seo-glance {
+	border-color: var(--native-seo-tint-line);
+	background: var(--native-seo-tint);
+}
+
+.native-seo-app .native-seo-glance h2 {
+	margin: 0;
+}
+
+.native-seo-app .native-seo-facts {
+	margin: 16px 0 0;
+}
+
+.native-seo-app .native-seo-facts > div {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	padding-block: 9px;
+	border-block-start: 1px solid var(--native-seo-tint-line);
+	font-size: 13px;
+}
+
+.native-seo-app .native-seo-facts dt {
+	color: var(--native-seo-muted);
+}
+
+.native-seo-app .native-seo-facts dd {
+	margin: 0;
+	font-weight: 600;
+	text-align: end;
+}
+
+.native-seo-app .native-seo-glance__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 18px;
+	margin: 14px 0 0;
+	padding-block-start: 14px;
+	border-block-start: 1px solid var(--native-seo-tint-line);
+	list-style: none;
+}
+
+.native-seo-app .native-seo-glance__links li {
+	margin: 0;
+}
+
+/* Footer. */
+
+.native-seo-app .native-seo-footer {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	margin-block-start: 24px;
+	padding-inline: 2px;
+	color: var(--native-seo-muted);
+	font-size: 12px;
+}
+
+.native-seo-app .native-seo-footer b {
+	margin-inline-start: 6px;
+	font-weight: 400;
+}
+
+/* Wide screens: the navigation, the save bar and the fact column stay in view. */
+
+@media (min-width: 1100px) {
+	.native-seo-app .native-seo-nav {
+		position: sticky;
+		top: 32px;
+		z-index: 5;
+		background: var(--native-seo-page);
+	}
+
+	/* Below the sticky navigation. */
+	.native-seo-app .native-seo-card {
+		scroll-margin-top: 72px;
+	}
+}
+
+@media (min-width: 1100px) and (min-height: 760px) {
+	.native-seo-app .native-seo-aside {
+		position: sticky;
+		top: 104px;
+	}
+}
+
+@media (min-width: 783px) {
+	.native-seo-app .native-seo-form-footer {
+		position: sticky;
+		bottom: 0;
+		z-index: 4;
+		box-shadow: 0 -8px 24px rgba(7, 21, 37, 0.06);
+	}
+}
+
+@media (max-width: 1100px) {
+	.native-seo-app .native-seo-hero {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.native-seo-app .native-seo-hero__facts {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: flex-start;
+	}
+}
+
+/* WordPress's own breakpoint: one column, the fact column below the cards. */
+
+@media (max-width: 782px) {
+	.native-seo-app {
+		margin-inline: 0 10px;
+	}
+
+	.native-seo-app .native-seo-layout {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 20px;
+	}
+
+	.native-seo-app .native-seo-hero {
+		padding: 20px;
+	}
+
+	.native-seo-app .native-seo-card {
+		padding: 20px;
+	}
+
+	.native-seo-app .native-seo-status {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 12px 16px;
+	}
+
+	.native-seo-app .native-seo-form-footer {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.native-seo-app .native-seo-form-footer .button-primary {
+		width: 100%;
+	}
+
+	.native-seo-app .native-seo-hero__facts li {
+		white-space: normal;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html:has(.native-seo-app) {
+		scroll-behavior: smooth;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.native-seo-app *,
+	.native-seo-app *::before,
+	.native-seo-app *::after {
+		transition: none !important;
+		animation: none !important;
+	}
+}

@@ -41,8 +41,12 @@ final class AI_Settings {
 		wp_safe_redirect( admin_url( 'admin.php?page=native-seo&ai-saved=1#native-seo-ai' ) );
 		exit;
 	}
-	/** Show setup and an honest connection state without a network request. */
-	public function render(): void {
+	/**
+	 * Show setup and an honest connection state without a network request.
+	 *
+	 * @param int $number Position of the card on the settings page; 0 prints no number badge.
+	 */
+	public function render( int $number = 0 ): void {
 		$settings   = Generator::settings();
 		$managed    = defined( 'NATIVE_SEO_OPENROUTER_KEY' );
 		$has_key    = '' !== Generator::key();
@@ -55,9 +59,9 @@ final class AI_Settings {
 			$key_status = __( 'The saved API key could not be read. Enter it again.', 'ostheimer-seo' );
 		}
 		?>
-		<section id="native-seo-ai" tabindex="-1">
-		<h2><?php esc_html_e( 'AI assistance', 'ostheimer-seo' ); ?></h2>
+		<section id="native-seo-ai" class="native-seo-card" tabindex="-1">
 		<?php
+		Card::header( $number, __( 'AI assistance', 'ostheimer-seo' ), __( 'Optional drafts through OpenRouter', 'ostheimer-seo' ) );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only confirmation from the authenticated save redirect; no state change.
 		if ( isset( $_GET['ai-saved'] ) ) {
 			wp_admin_notice( esc_html__( 'AI settings saved.', 'ostheimer-seo' ), array( 'type' => 'success' ) );
