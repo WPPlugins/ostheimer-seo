@@ -58,7 +58,7 @@ final class Editor {
 		<?php if ( \Native_SEO\AI\Generator::ready() ) : ?>
 			<button type="button" class="button button-secondary native-seo-generate"><?php esc_html_e( 'Suggest title and description', 'ostheimer-seo' ); ?></button>
 			<label><input type="checkbox" class="native-seo-ai-replace"> <?php esc_html_e( 'Replace existing SEO text', 'ostheimer-seo' ); ?></label>
-			<small><?php esc_html_e( 'AI uses this article to suggest an SEO title and meta description. Uses OpenRouter credit. Review the suggestions, then save the post.', 'ostheimer-seo' ); ?></small>
+			<small><?php echo \Native_SEO\AI\Backend::WORDPRESS === \Native_SEO\AI\Generator::backend() ? esc_html__( 'AI uses this article to suggest an SEO title and meta description through the AI provider set up in WordPress. Review the suggestions, then save the post.', 'ostheimer-seo' ) : esc_html__( 'AI uses this article to suggest an SEO title and meta description. Uses OpenRouter credit. Review the suggestions, then save the post.', 'ostheimer-seo' ); ?></small>
 		<?php elseif ( current_user_can( 'manage_options' ) ) : ?>
 			<a href="<?php echo esc_url( admin_url( 'admin.php?page=native-seo#native-seo-ai' ) ); ?>"><?php esc_html_e( 'Set up AI suggestions for titles and descriptions', 'ostheimer-seo' ); ?></a>
 		<?php endif; ?>
@@ -134,6 +134,7 @@ final class Editor {
 		return array(
 			'ai'        => \Native_SEO\AI\Generator::ready(),
 			'automatic' => (bool) \Native_SEO\AI\Generator::settings()['automatic'],
+			'backend'   => \Native_SEO\AI\Generator::backend(),
 			'robots'    => self::robot_labels(),
 			'settings'  => current_user_can( 'manage_options' ) ? admin_url( 'admin.php?page=native-seo#native-seo-ai' ) : '',
 		);

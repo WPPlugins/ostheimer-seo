@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, open graph, breadcrumbs
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,18 +26,18 @@ Ostheimer SEO handles the technical foundations of search visibility using WordP
 * An accessible breadcrumbs block, the [native_seo_breadcrumbs] shortcode and a theme template function.
 * Read-only import from Yoast SEO: post metadata, supported site templates, social profiles, identity and archive settings. Source data stays intact.
 * Optional IndexNow notifications, disabled by default.
-* Optional AI drafts for SEO titles and meta descriptions: connect your OpenRouter key, choose a model, then review suggestions in the post or page editor before saving. Automatic suggestions are a separate opt-in.
+* Optional AI drafts for SEO titles and meta descriptions, created either by the AI provider set up in WordPress (WordPress 7.0 or later, Settings → Connectors) or through your own OpenRouter key and a model you choose. Review the suggestions in the post or page editor before saving. Automatic suggestions are a separate opt-in.
 * One settings page with a status line (whether search engines may index the site and where the sitemap is), numbered sections and an at-a-glance summary of the saved settings: facts, no scores.
 * Live template examples and editor previews, native image selection and explained advanced controls.
 * Translation-ready PHP and JavaScript with WordPress.org language-pack support.
 
 **AI visibility**
 
-Connected structured data describes your content and its publisher to systems that support it. Ostheimer SEO does not promise rankings, inclusion in AI answers or citations. Optional AI writing uses your own OpenRouter key. This release does not include crawler analytics, llms.txt or a Markdown endpoint.
+Connected structured data describes your content and its publisher to systems that support it. Ostheimer SEO does not promise rankings, inclusion in AI answers or citations. Optional AI writing uses the AI provider set up in WordPress or your own OpenRouter key. This release does not include crawler analytics, llms.txt or a Markdown endpoint.
 
 **Privacy**
 
-The plugin does not collect visitor analytics, store IP addresses, set tracking cookies, load CDN assets or require an external account. IndexNow and OpenRouter are optional external services, each disabled until explicitly enabled. With AI enabled, article titles and text (including drafts) are sent to OpenRouter and the selected model provider when generating SEO text. No visitor data is sent.
+The plugin does not collect visitor analytics, store IP addresses, set tracking cookies, load CDN assets or require an external account. IndexNow and OpenRouter are optional external services, each disabled until explicitly enabled. With AI enabled, article titles and text (including drafts) are sent when generating SEO text: either to OpenRouter and the selected model provider, or through WordPress's own AI Client to the AI provider set up under Settings → Connectors. No visitor data is sent.
 
 **Compatibility**
 
@@ -73,6 +73,8 @@ The API key is encrypted with the site's WordPress authentication salt in a non-
 * Terms: https://openrouter.ai/terms
 * Privacy policy: https://openrouter.ai/privacy
 
+AI writing through WordPress is offered on WordPress 7.0 or later when an AI provider is set up under Settings → Connectors. It is disabled by default and uses the same switch in Ostheimer SEO → AI assistance. With this choice, Ostheimer SEO itself sends nothing to an external endpoint: it hands the article title and up to 16,000 characters of plain article text, including drafts, to WordPress's AI Client (wp_ai_client_prompt()), and WordPress sends them to the provider configured there, under that provider's terms and privacy policy. Which provider and model WordPress uses, and what it costs, is set up and billed outside this plugin. Showing this choice on the settings page sends no request. Password-protected posts are excluded, generated text is a draft until the post is saved, and existing custom SEO text is preserved unless the editor explicitly selects replacement.
+
 == Installation ==
 
 1. Upload the ostheimer-seo folder to /wp-content/plugins/ and activate Ostheimer SEO.
@@ -89,7 +91,7 @@ No. It supplies technical metadata and indexing controls. Search engines and AI 
 
 = Does the plugin contact an external service? =
 
-Only after explicit opt-in. IndexNow receives public URLs, the site hostname and a verification key. AI writing sends article titles and text to OpenRouter and its selected model provider; it requires your own OpenRouter account, key and credit. Ordinary SEO works without an account.
+Only after explicit opt-in. IndexNow receives public URLs, the site hostname and a verification key. AI writing sends article titles and text either through WordPress to the AI provider set up under Settings → Connectors, or to OpenRouter and its selected model provider, which requires your own OpenRouter account, key and credit. Ordinary SEO works without an account.
 
 = Does importing change Yoast data? =
 
@@ -115,8 +117,14 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 
 1. The settings page: status line, section navigation, numbered sections and an at-a-glance summary of the saved settings.
 2. SEO fields and search preview in the block editor.
+3. AI assistance: drafts created by the AI provider set up in WordPress or through your own OpenRouter key.
 
 == Changelog ==
+
+= 1.6.0 =
+
+* AI suggestions can now use the AI provider set up in WordPress (WordPress 7.0 or later, Settings → Connectors) through the WordPress AI Client, without an OpenRouter key. OpenRouter keeps working as before.
+* Existing AI settings are kept: a site that already uses OpenRouter stays on OpenRouter, AI stays off until it is enabled, and a WordPress choice whose provider disappears pauses AI drafts instead of switching to OpenRouter.
 
 = 1.5.0 =
 
@@ -185,6 +193,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 * First complete technical SEO release: metadata, connected schema, core sitemap integration, editor controls, breadcrumbs, Yoast migration, optional IndexNow and German translations.
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+
+AI suggestions can now use the AI provider set up in WordPress 7.0 or later. Existing AI settings, including OpenRouter, are kept.
 
 = 1.5.0 =
 

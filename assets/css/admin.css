@@ -831,8 +831,15 @@
 	background-image: none;
 }
 
-.native-seo-app #native-seo-ai-catalogue[hidden] {
+.native-seo-app #native-seo-ai-catalogue[hidden],
+.native-seo-app #native-seo-ai-openrouter[hidden] {
 	display: none;
+}
+
+.native-seo-app #native-seo-ai-backend {
+	margin: 0;
+	padding: 0;
+	border: 0;
 }
 
 .native-seo-app #native-seo-ai input.regular-text {

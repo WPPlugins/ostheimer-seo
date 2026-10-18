@@ -2,6 +2,11 @@
 (function () {
 	'use strict';
 	var __ = wp.i18n.__, _n = wp.i18n._n, sprintf = wp.i18n.sprintf;
+	// Key, key test and model belong to OpenRouter only; the WordPress AI Client needs none of them.
+	var openrouter = document.getElementById('native-seo-ai-openrouter');
+	document.querySelectorAll('input[name="native_seo_ai_backend"][type="radio"]').forEach(function (radio) {
+		radio.addEventListener('change', function () {if (radio.checked && openrouter) openrouter.hidden = radio.value !== 'openrouter';});
+	});
 	var load = document.getElementById('native-seo-ai-load-models');
 	if (!load) return;
 	var search = document.getElementById('native-seo-ai-search');
