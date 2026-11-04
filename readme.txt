@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, open graph, breadcrumbs
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -121,6 +121,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 
 == Changelog ==
 
+= 1.6.1 =
+
+* Pages built with a shortcode page builder such as Avada are now read correctly: AI suggestions no longer ask for more content there, and the automatic description from the page text works on these pages. WordPress's own media shortcodes, such as image captions, are still left out.
+
 = 1.6.0 =
 
 * AI suggestions can now use the AI provider set up in WordPress (WordPress 7.0 or later, Settings → Connectors) through the WordPress AI Client, without an OpenRouter key. OpenRouter keeps working as before.
@@ -193,6 +197,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 * First complete technical SEO release: metadata, connected schema, core sitemap integration, editor controls, breadcrumbs, Yoast migration, optional IndexNow and German translations.
 
 == Upgrade Notice ==
+
+= 1.6.1 =
+
+Fixes AI suggestions and automatic descriptions on pages built with a shortcode page builder such as Avada.
 
 = 1.6.0 =
 
