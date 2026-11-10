@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, open graph, breadcrumbs
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.6.1
+Stable tag: 1.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -121,6 +121,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 
 == Changelog ==
 
+= 1.6.2 =
+
+* Special characters such as & and < in an SEO title are now written correctly into the page's title element. Open Graph titles and structured data were already correct.
+
 = 1.6.1 =
 
 * Pages built with a shortcode page builder such as Avada are now read correctly: AI suggestions no longer ask for more content there, and the automatic description from the page text works on these pages. WordPress's own media shortcodes, such as image captions, are still left out.
@@ -197,6 +201,10 @@ Use one plugin to own frontend SEO output. Ostheimer SEO detects several common 
 * First complete technical SEO release: metadata, connected schema, core sitemap integration, editor controls, breadcrumbs, Yoast migration, optional IndexNow and German translations.
 
 == Upgrade Notice ==
+
+= 1.6.2 =
+
+Fixes how special characters such as & are written into the page title.
 
 = 1.6.1 =
 

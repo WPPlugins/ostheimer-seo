@@ -36,6 +36,14 @@ final class Head {
 	 * core assemble its own title, which is what the page had before the
 	 * plugin was installed.
 	 *
+	 * The answer is escaped here, because nothing after this point does it: a
+	 * non-empty answer short-circuits `wp_get_document_title()` before the
+	 * `document_title` filter and its `esc_html`, and `_wp_render_title_tag()`
+	 * echoes the result as it is. `Context::title()` itself stays plain text;
+	 * Open Graph and the JSON-LD graph escape it for their own contexts. A
+	 * title another filter already produced belongs to that filter and is
+	 * passed through untouched, so it is never escaped twice.
+	 *
 	 * @param string $title Title another filter already produced.
 	 */
 	public function document_title( $title ): string {
@@ -43,7 +51,7 @@ final class Head {
 			return $title;
 		}
 
-		return Context::title();
+		return esc_html( Context::title() );
 	}
 
 	/**
