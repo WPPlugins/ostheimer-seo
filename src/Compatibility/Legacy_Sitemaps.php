@@ -42,8 +42,85 @@ final class Legacy_Sitemaps {
 	}
 
 	/**
-	 * Turn the redirects on. Called by the Yoast SEO import: the import is
-	 * the evidence that the site's old sitemap URLs are known to crawlers.
+	 * Rebuild the stored rewrite rules at a few events, never per request.
+	 *
+	 * Rank Math SEO 1.0.282 flushes the rewrite rules on deactivation while
+	 * its own rules are still registered in that request, so they stay in
+	 * the stored `rewrite_rules`: `sitemap_index\.xml$` → `?sitemap=1` and
+	 * `([^/]+?)-sitemap([0-9]+)?\.xml$` → `?sitemap=…&sitemap_n=…`. Both use
+	 * core's own `sitemap` query variable, and the second one also matches
+	 * `wp-sitemap.xml`, so after a migration core's sitemap index answers
+	 * 404 and none of the old URLs reaches {@see self::maybe_redirect()}
+	 * (seen in the sandbox with the real plugin, ADR 0030).
+	 *
+	 * The cure is a soft flush — deleting the option, so WordPress rebuilds
+	 * the rules from the code that is active on the next request — at these
+	 * moments only: after one of the SEO suites in
+	 * {@see \Native_SEO\Plugin::SEO_SUITES} is deactivated (at the end of
+	 * that request, after the suite's own flush), whenever the plugin's
+	 * settings row is saved (the settings page, and the imports, which write
+	 * it), when an import run completes ({@see \Native_SEO\Admin\Import_Controller}),
+	 * and on this plugin's activation (`ostheimer-seo.php`). Nothing is
+	 * stored and nothing runs on a front-end request. Registered whether or
+	 * not another SEO suite is active, because its deactivation is the event.
+	 */
+	public static function register_rebuild_triggers(): void {
+		add_action( 'deactivated_plugin', array( self::class, 'after_deactivation' ) );
+		add_filter( 'pre_update_option_' . Options::OPTION_NAME, array( self::class, 'after_settings_save' ) );
+	}
+
+	/**
+	 * Rebuild the rules after an SEO suite was deactivated.
+	 *
+	 * @param mixed $plugin Plugin basename, e.g. `seo-by-rank-math/rank-math.php`.
+	 */
+	public static function after_deactivation( $plugin ): void {
+		$slug = is_string( $plugin ) ? dirname( $plugin ) : '';
+		if ( in_array( $slug, array_column( \Native_SEO\Plugin::SEO_SUITES, 1 ), true ) ) {
+			self::schedule_rebuild();
+		}
+	}
+
+	/**
+	 * Rebuild the rules whenever the settings row is saved. A filter so it
+	 * also runs when the saved value did not change; the value passes
+	 * through untouched.
+	 *
+	 * @param mixed $value New option value.
+	 * @return mixed
+	 */
+	public static function after_settings_save( $value ) {
+		self::schedule_rebuild();
+
+		return $value;
+	}
+
+	/**
+	 * Rebuild the rules at the end of this request.
+	 *
+	 * At `shutdown` with the last priority, so it comes after a deactivated
+	 * suite's own `flush_rewrite_rules()` on `shutdown`, which would otherwise
+	 * store that suite's rules once more.
+	 */
+	public static function schedule_rebuild(): void {
+		if ( false === has_action( 'shutdown', array( self::class, 'rebuild_rewrite_rules' ) ) ) {
+			add_action( 'shutdown', array( self::class, 'rebuild_rewrite_rules' ), PHP_INT_MAX );
+		}
+	}
+
+	/**
+	 * Soft flush: WordPress rebuilds the rules on the next request.
+	 */
+	public static function rebuild_rewrite_rules(): void {
+		delete_option( 'rewrite_rules' );
+	}
+
+	/**
+	 * Turn the redirects on. Called by the Yoast SEO and Rank Math SEO
+	 * imports: the import is the evidence that the site's old sitemap URLs
+	 * are known to crawlers. Rank Math serves the same paths as Yoast SEO
+	 * (`sitemap_index.xml`, `{type}-sitemap{n}.xml`, and `sitemap.xml` as a
+	 * redirect to the index), so {@see self::is_legacy_path()} covers both.
 	 *
 	 * Deliberately unconditional and idempotent. The setting is a plain
 	 * checkbox, so a site that wants the URLs to 404 again unticks it after

@@ -54,14 +54,12 @@ final class Yoast_Settings {
 				if ( '' === $value ) {
 					$value = self::fallback_template( $slot, $kind );
 				}
-				if ( '' === $value ) {
-					continue;
-				}
-				$parts = explode( '.', $slot );
-				if ( 2 === count( $parts ) ) {
-					$candidate['templates'][ $parts[0] ][ $parts[1] ][ $kind ] = $value;
-				} else {
-					$candidate['templates'][ $slot ][ $kind ] = $value;
+				// An empty template is a value too (a slot's default is empty
+				// for archives and terms), so "Overwrite" clears the old one.
+				// Slots without a description are skipped: Yoast has no such
+				// key either.
+				if ( '' !== $value || Site_Settings::slot_exists( $slot, $kind ) ) {
+					Site_Settings::add_template( $candidate, $slot, $kind, $value );
 				}
 			}
 		}
@@ -81,16 +79,29 @@ final class Yoast_Settings {
 		if ( isset( $separators[ $separator ] ) && in_array( $separators[ $separator ], Templates::separators(), true ) ) {
 			$candidate['separator'] = $separators[ $separator ];
 		}
+		// Throughout: a setting Yoast has, even empty, is imported (so
+		// "Overwrite" can clear a value); only a setting it lacks is left out
+		// (issue #107).
 		if ( isset( $titles['company_or_person'] ) ) {
 			$person                   = 'person' === $titles['company_or_person'];
 			$candidate['entity_type'] = $person ? Options::ENTITY_PERSON : Options::ENTITY_ORGANIZATION;
-			$name                     = $titles[ $person ? 'person_name' : 'company_name' ] ?? '';
-			if ( is_string( $name ) && '' !== $name ) {
-				$candidate['entity_name'] = $name;
+			// An empty company name means "the site title" in Yoast
+			// (`Meta_Tags_Context::generate_company_name()`), which is what an
+			// empty entity name means here. A person's name is not stored in
+			// `person_name` any more: Yoast reads it from the user account
+			// (`company_or_person_user_id`), so an empty leftover says nothing
+			// and only a filled one is taken over.
+			$name = $titles[ $person ? 'person_name' : 'company_name' ] ?? null;
+			if ( is_string( $name ) && ( ! $person || '' !== trim( $name ) ) ) {
+				$candidate['entity_name'] = trim( $name );
 			}
-			$logo = $titles[ $person ? 'person_logo_id' : 'company_logo_id' ] ?? 0;
-			if ( is_scalar( $logo ) && wp_attachment_is_image( (int) $logo ) ) {
-				$candidate['schema_logo'] = (int) $logo;
+			// An empty logo means the site logo in Yoast
+			// (`Meta_Tags_Context::fallback_to_site_logo()`) and here. Only
+			// the ID counts, as for the default image below.
+			$logo_key = $person ? 'person_logo_id' : 'company_logo_id';
+			if ( array_key_exists( $logo_key, $titles ) ) {
+				$logo                     = $titles[ $logo_key ];
+				$candidate['schema_logo'] = is_scalar( $logo ) && wp_attachment_is_image( (int) $logo ) ? (int) $logo : 0;
 			}
 		}
 		foreach ( array(
@@ -116,17 +127,17 @@ final class Yoast_Settings {
 				$profiles[] = $url;
 			}
 		}
-		if ( ! empty( $profiles ) ) {
+		if ( Site_Settings::has_any( $social, array( 'facebook_site', 'instagram_url', 'linkedin_url', 'pinterest_url', 'youtube_url', 'wikipedia_url', 'myspace_url', 'twitter_site', 'other_social_urls' ) ) ) {
 			$candidate['same_as'] = $profiles;
 		}
-		$image = $social['og_default_image_id'] ?? 0;
-		if ( is_scalar( $image ) && wp_attachment_is_image( (int) $image ) ) {
-			$candidate['og_fallback_image'] = (int) $image;
+		// Only the ID counts: Yoast saves it with every image chosen in the
+		// media library, and a URL without an ID cannot be mapped to an
+		// attachment, so it must not clear a working default.
+		if ( array_key_exists( 'og_default_image_id', $social ) ) {
+			$image                          = $social['og_default_image_id'] ?? 0;
+			$candidate['og_fallback_image'] = is_scalar( $image ) && wp_attachment_is_image( (int) $image ) ? (int) $image : 0;
 		}
-		$stored = get_option( Options::OPTION_NAME, array() );
-		$stored = is_array( $stored ) ? $stored : array();
-		$merged = self::merge( $stored, $candidate, $overwrite );
-		update_option( Options::OPTION_NAME, Options::sanitize( array_replace_recursive( Options::defaults(), $merged ) ) );
+		Site_Settings::save( $candidate, $overwrite );
 	}
 
 	/**
@@ -134,7 +145,8 @@ final class Yoast_Settings {
 	 *
 	 * Yoast treats an empty template as "use the generated default", whereas
 	 * Ostheimer SEO treats it as "print nothing". Translating that distinction
-	 * preserves descriptions during a migration.
+	 * preserves descriptions during a migration. Yoast generates the tagline
+	 * for an empty front page description.
 	 *
 	 * @param string $slot Template slot, e.g. `front` or `post_type.post`.
 	 * @param string $kind `title` or `description`.
@@ -144,33 +156,6 @@ final class Yoast_Settings {
 			return '{tagline}';
 		}
 
-		$value = Templates::defaults();
-		foreach ( array_merge( explode( '.', $slot ), array( $kind ) ) as $segment ) {
-			if ( ! is_array( $value ) || ! array_key_exists( $segment, $value ) ) {
-				return '';
-			}
-			$value = $value[ $segment ];
-		}
-
-		return is_string( $value ) ? $value : '';
-	}
-
-	/**
-	 * Merge settings recursively, protecting existing scalar values.
-	 *
-	 * @param array $stored Stored values.
-	 * @param array $candidate Imported values.
-	 * @param bool  $overwrite Replace existing values.
-	 * @return array
-	 */
-	private static function merge( array $stored, array $candidate, bool $overwrite ): array {
-		foreach ( $candidate as $key => $value ) {
-			if ( is_array( $value ) && ! array_is_list( $value ) ) {
-				$stored[ $key ] = self::merge( is_array( $stored[ $key ] ?? null ) ? $stored[ $key ] : array(), $value, $overwrite );
-			} elseif ( $overwrite || ! array_key_exists( $key, $stored ) || '' === $stored[ $key ] || array() === $stored[ $key ] ) {
-				$stored[ $key ] = $value;
-			}
-		}
-		return $stored;
+		return Site_Settings::default_template( $slot, $kind );
 	}
 }

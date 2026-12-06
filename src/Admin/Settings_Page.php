@@ -259,7 +259,7 @@ final class Settings_Page {
 
 		add_settings_field(
 			'legacy_sitemap_redirects',
-			__( 'Yoast SEO sitemap URLs', 'ostheimer-seo' ),
+			__( 'Old sitemap URLs', 'ostheimer-seo' ),
 			array( $this, 'field_legacy_sitemap_redirects' ),
 			self::SLUG,
 			'native_seo_indexing'
@@ -416,6 +416,17 @@ final class Settings_Page {
 
 			<div class="native-seo-footer">
 				<span>Ostheimer SEO <b><?php echo esc_html( NATIVE_SEO_VERSION ); ?></b></span>
+				<span>
+					<?php
+					// The one review line (ADR 0031): a plain sentence with a link, only on this page.
+					printf(
+						/* translators: 1: opening link tag to the plugin's review form on WordPress.org, 2: closing link tag. */
+						esc_html__( 'Is Ostheimer SEO useful to you? %1$sA review on WordPress.org%2$s helps others find it.', 'ostheimer-seo' ),
+						'<a href="' . esc_url( 'https://wordpress.org/support/plugin/ostheimer-seo/reviews/#new-post' ) . '" target="_blank" rel="noopener noreferrer">',
+						'</a>'
+					);
+					?>
+				</span>
 			</div>
 		</div>
 		<?php
@@ -519,7 +530,7 @@ final class Settings_Page {
 		$facts    = array(
 			array( __( 'This site represents', 'ostheimer-seo' ), $entities[ (string) Options::get( 'entity_type' ) ] ?? $entities[ Options::ENTITY_ORGANIZATION ] ),
 			array( __( 'Structured data', 'ostheimer-seo' ), Options::get( 'schema_enabled' ) ? $on : $off ),
-			array( __( 'Yoast SEO sitemap URLs', 'ostheimer-seo' ), Options::get( 'legacy_sitemap_redirects' ) ? __( 'Redirected', 'ostheimer-seo' ) : __( 'Not redirected', 'ostheimer-seo' ) ),
+			array( __( 'Old sitemap URLs', 'ostheimer-seo' ), Options::get( 'legacy_sitemap_redirects' ) ? __( 'Redirected', 'ostheimer-seo' ) : __( 'Not redirected', 'ostheimer-seo' ) ),
 			array( 'IndexNow', Options::get( 'indexnow_enabled' ) ? $on : $off ),
 			array( __( 'AI suggestions', 'ostheimer-seo' ), \Native_SEO\AI\Generator::settings()['enabled'] ? $on : $off ),
 		);
@@ -928,10 +939,10 @@ final class Settings_Page {
 			<input type="checkbox" value="1"
 				name="<?php echo esc_attr( Options::OPTION_NAME . '[legacy_sitemap_redirects]' ); ?>"
 				<?php checked( (bool) Options::get( 'legacy_sitemap_redirects' ) ); ?>>
-			<?php esc_html_e( 'Redirect the old Yoast SEO sitemap URLs to the WordPress sitemap', 'ostheimer-seo' ); ?>
+			<?php esc_html_e( 'Redirect the old Yoast SEO and Rank Math SEO sitemap URLs to the WordPress sitemap', 'ostheimer-seo' ); ?>
 		</label>
 		<p class="description">
-			<?php esc_html_e( 'Search engines keep requesting sitemap_index.xml and the per-type sitemaps long after a migration. With this on, each of them answers with a permanent redirect to wp-sitemap.xml instead of an error. The Yoast SEO import turns it on; it has no effect while Yoast SEO is active.', 'ostheimer-seo' ); ?>
+			<?php esc_html_e( 'Search engines keep requesting sitemap_index.xml and the per-type sitemaps long after a migration. With this on, each of them answers with a permanent redirect to wp-sitemap.xml instead of an error. The Yoast SEO and Rank Math SEO imports turn it on; it has no effect while another SEO plugin is active.', 'ostheimer-seo' ); ?>
 		</p>
 		<?php
 	}
@@ -1176,7 +1187,7 @@ final class Settings_Page {
 				continue;
 			endif;
 			?>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="<?php echo esc_attr( 'native-seo-import-' . $importer->slug() ); ?>">
 				<?php wp_nonce_field( Import_Controller::ACTION ); ?>
 				<input type="hidden" name="action" value="<?php echo esc_attr( Import_Controller::ACTION ); ?>">
 				<input type="hidden" name="importer" value="<?php echo esc_attr( $importer->slug() ); ?>">
@@ -1192,6 +1203,18 @@ final class Settings_Page {
 					esc_html_e( 'Imports post SEO data and supported site templates, social profiles and identity settings. The source data is left untouched.', 'ostheimer-seo' );
 					?>
 				</p>
+				<?php if ( method_exists( $importer, 'not_imported' ) ) : ?>
+					<p class="description">
+						<?php
+						printf(
+							/* translators: 1: source plugin name, e.g. Rank Math SEO, 2: list of what is not imported. */
+							esc_html__( 'Not imported from %1$s: %2$s', 'ostheimer-seo' ),
+							esc_html( $importer->label() ),
+							esc_html( (string) $importer->not_imported() )
+						);
+						?>
+					</p>
+				<?php endif; ?>
 				<?php if ( $importer->is_source_active() ) : ?>
 					<p class="description">
 						<?php

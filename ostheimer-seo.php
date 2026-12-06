@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       Ostheimer SEO
- * Plugin URI:        https://www.ostheimer.at/leistungen/wordpress-plugins
+ * Plugin Name:       Ostheimer SEO – Lightweight SEO, Schema & AI Visibility
+ * Plugin URI:        https://www.ostheimer.at/leistungen/wordpress-plugins/ostheimer-seo
  * Description:       Lightweight SEO & AI visibility. Runs natively in WordPress: no cloud dependency, no account. Optional IndexNow notifications.
- * Version:           1.6.2
+ * Version:           1.7.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            Andreas Ostheimer
@@ -35,7 +35,7 @@ if ( defined( 'NATIVE_SEO_VERSION' ) ) {
 	return;
 }
 
-define( 'NATIVE_SEO_VERSION', '1.6.2' );
+define( 'NATIVE_SEO_VERSION', '1.7.0' );
 define( 'NATIVE_SEO_FILE', __FILE__ );
 define( 'NATIVE_SEO_PATH', plugin_dir_path( __FILE__ ) );
 
@@ -45,3 +45,7 @@ require_once NATIVE_SEO_PATH . 'src/functions.php';
 Native_SEO\Autoloader::register( 'Native_SEO\\', NATIVE_SEO_PATH . 'src' );
 
 add_action( 'plugins_loaded', array( Native_SEO\Plugin::class, 'boot' ) );
+
+// Rebuild the stored rewrite rules once on activation: an SEO suite
+// deactivated earlier may have left its sitemap rules behind (ADR 0030).
+register_activation_hook( __FILE__, array( Native_SEO\Compatibility\Legacy_Sitemaps::class, 'rebuild_rewrite_rules' ) );

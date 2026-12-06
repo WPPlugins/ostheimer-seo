@@ -128,18 +128,7 @@ final class Yoast_Importer implements Importer {
 		$written += $this->write( $post_id, Meta::CANONICAL, $this->source( $post_id, 'canonical' ), $overwrite );
 		$written += $this->write( $post_id, Meta::ROBOTS, $this->robots( $post_id ), $overwrite );
 
-		$image_id  = (int) $this->source( $post_id, 'opengraph-image-id' );
-		$image_url = $this->source( $post_id, 'opengraph-image' );
-
-		if ( $image_id <= 0 && '' !== $image_url ) {
-			$image_id = (int) attachment_url_to_postid( $image_url );
-		}
-
-		if ( $image_id > 0 && 'attachment' === get_post_type( $image_id ) ) {
-			$written += $this->write( $post_id, Meta::OG_IMAGE_ID, $image_id, $overwrite );
-		} elseif ( '' !== $image_url ) {
-			$written += $this->write( $post_id, Meta::OG_IMAGE_URL, $image_url, $overwrite );
-		}
+		$written += $this->import_image( $post_id, $overwrite );
 
 		foreach ( get_object_taxonomies( get_post_type( $post_id ), 'objects' ) as $taxonomy ) {
 			if ( ! $taxonomy->public || ! $taxonomy->hierarchical ) {
@@ -156,6 +145,24 @@ final class Yoast_Importer implements Importer {
 		}
 
 		return $written;
+	}
+
+	/**
+	 * The one social image Ostheimer SEO keeps per post.
+	 *
+	 * Yoast stores the attachment ID (`opengraph-image-id`) and the URL
+	 * (`opengraph-image`) side by side; the front end prefers the ID. One
+	 * image in two keys on our side as well, see {@see Social_Image}.
+	 *
+	 * @param int  $post_id   Post ID.
+	 * @param bool $overwrite Replace values Ostheimer SEO already has.
+	 */
+	private function import_image( int $post_id, bool $overwrite ): int {
+		if ( Social_Image::is_protected( $post_id, $overwrite ) ) {
+			return 0;
+		}
+
+		return (int) Social_Image::import( $post_id, (int) $this->source( $post_id, 'opengraph-image-id' ), $this->source( $post_id, 'opengraph-image' ) );
 	}
 
 	/**

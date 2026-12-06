@@ -7,6 +7,7 @@
 
 namespace Native_SEO\Admin;
 
+use Native_SEO\Compatibility\Legacy_Sitemaps;
 use Native_SEO\Import\Importer;
 use Native_SEO\Plugin;
 
@@ -89,6 +90,9 @@ final class Import_Controller {
 			);
 			$this->continue_page( $next, $importer->label(), $posts, $total );
 		}
+
+		// The source's sitemap rewrite rules may still be stored (ADR 0030).
+		Legacy_Sitemaps::schedule_rebuild();
 
 		$done = add_query_arg(
 			array(
